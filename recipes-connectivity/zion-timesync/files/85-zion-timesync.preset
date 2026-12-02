@@ -1,0 +1,3 @@
+# 85-zion-timesync.preset
+# Enable systemd-timesyncd so the clock is NTP-synchronised (gRPC timestamps depend on it).
+enable systemd-timesyncd.service

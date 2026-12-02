@@ -1,0 +1,13 @@
+[Unit]
+Description=Zion late-boot health check (HAL present, client active)
+After=zion-client.service network-online.target
+Wants=zion-client.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=90
+ExecStart=/usr/sbin/zion-healthcheck.sh
+
+[Install]
+WantedBy=multi-user.target

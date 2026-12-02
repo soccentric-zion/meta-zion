@@ -1,0 +1,11 @@
+SUMMARY = "Zion OS image for mining deployments"
+DESCRIPTION = "Full-featured embedded Linux image for the Zynq UltraScale+ platform with A/B OTA, gRPC, and hardware interface tools, tuned for the mining vertical."
+LICENSE = "MIT"
+
+require recipes-core/images/zion-image.bb
+require recipes-core/images/zion-image-common.inc
+
+# Domain-specific packages for mining: field sensors, SCADA/Modbus, MQTT
+IMAGE_INSTALL:append = " \
+    libmodbus mosquitto python3-paho-mqtt \
+"

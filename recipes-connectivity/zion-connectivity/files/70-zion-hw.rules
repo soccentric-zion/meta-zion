@@ -1,0 +1,5 @@
+# Let the operator account use buses without root. /dev/mem and MTD stay root-only (use sudo).
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"
+KERNEL=="hwrng", GROUP="hwrng", MODE="0440"
