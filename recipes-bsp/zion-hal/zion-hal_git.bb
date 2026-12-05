@@ -9,7 +9,6 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 
 SRC_URI = " \
     git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master \
-    file://security.md \
 "
 SRCREV = "18d849fe7f27b1f7c8af740eaf3aa77d622b2b28"
 
@@ -50,8 +49,6 @@ do_install() {
         install -m 0644 "$f" ${D}${includedir}/${PN}/
     done
 
-    install -d ${D}${docdir}/${PN}
-    install -m 0644 ${WORKDIR}/security.md ${D}${docdir}/${PN}/security.md
 }
 
 FILES:${PN}      += "${libdir}/*.so"
