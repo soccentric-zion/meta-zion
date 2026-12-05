@@ -31,7 +31,7 @@ SYSTEMD_SERVICE:${PN} = " \
 "
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
-RDEPENDS:${PN} = "swupdate bash util-linux openssl libubootenv udev"
+RDEPENDS:${PN} = "swupdate bash util-linux openssl openssl-bin libubootenv udev"
 
 do_install() {
     # swupdate main config
