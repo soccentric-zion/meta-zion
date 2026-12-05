@@ -51,7 +51,10 @@ do_install() {
 
     install -d ${D}${docdir}/${PN}
     install -m 0644 ${S}/README.md ${D}${docdir}/${PN}/README.md
-    install -m 0644 ${S}/doc/bringup-kv260.md ${S}/doc/protocol.md ${S}/doc/architecture.md ${D}${docdir}/${PN}/
+    # the published Zion-RPU tree may not ship doc/: install what is there
+    for f in ${S}/doc/*.md; do
+        [ ! -f "$f" ] || install -m 0644 "$f" ${D}${docdir}/${PN}/
+    done
 }
 
 ALLOW_EMPTY:${PN} = "1"
