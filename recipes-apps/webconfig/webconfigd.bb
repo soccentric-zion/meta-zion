@@ -33,7 +33,9 @@ EXTRA_OECMAKE = "-DWEBCONFIG_TESTS=OFF -DWEBCONFIG_WERROR=OFF"
 WEBCONFIG_USER = "webconfig"
 WEBCONFIG_GROUP = "webconfig"
 USERADD_PACKAGES = "${PN}"
-USERADD_PARAM:${PN} = "-r -M -d /var/lib/webconfig -s /usr/sbin/nologin ${WEBCONFIG_USER}"
+# polkitd (same definition as the polkit recipe) owns the rules directory.
+USERADD_PARAM:${PN} = "-r -g ${WEBCONFIG_GROUP} -M -d /var/lib/webconfig -s /usr/sbin/nologin ${WEBCONFIG_USER}; \
+    --system --no-create-home --user-group --home-dir ${sysconfdir}/polkit-1 --shell /bin/nologin polkitd"
 GROUPADD_PARAM:${PN} = "-r ${WEBCONFIG_GROUP}"
 
 # --- Installed files ---------------------------------------------------------
@@ -52,6 +54,9 @@ do_install:append() {
     install -d ${D}${datadir}/polkit-1/rules.d
     install -m 0644 ${WORKDIR}/50-webconfigd.polkit.rules \
         ${D}${datadir}/polkit-1/rules.d/50-webconfigd.rules
+    # rpm requires the same owner and mode as in the polkit and systemd packages.
+    chmod 700 ${D}${datadir}/polkit-1/rules.d
+    chown polkitd:root ${D}${datadir}/polkit-1/rules.d
 }
 
 SYSTEMD_SERVICE:${PN} = "webconfigd.service"
@@ -61,3 +66,6 @@ SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 RDEPENDS:${PN} = "ca-certificates"
 # systemd is the supervisor (D-Bus actions via polkit).
 RRECOMMENDS:${PN} = "systemd polkit"
+
+# cmake covers bindir and the systemd class the unit; the rest is listed here.
+FILES:${PN} += "${datadir}/polkit-1 /var/lib/webconfig ${sysconfdir}/default/webconfigd"
