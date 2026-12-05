@@ -8,10 +8,10 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
 SRC_URI = " \
-    git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=develop \
+    git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master \
     file://security.md \
 "
-SRCREV = "a2acd66da1963d4166f2be6eb3ddec63d1ed9845"
+SRCREV = "18d849fe7f27b1f7c8af740eaf3aa77d622b2b28"
 
 PV = "1.0+git${SRCPV}"
 # zion's pinned poky has no UNPACKDIR (older walnascar), so S stays under WORKDIR.

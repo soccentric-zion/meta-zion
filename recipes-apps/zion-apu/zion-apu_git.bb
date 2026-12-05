@@ -7,8 +7,8 @@ HOMEPAGE = "https://github.com/soccentric-zion/Zion-APU"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
 
-SRC_URI = "git://github.com/soccentric-zion/Zion-APU.git;protocol=https;branch=develop"
-SRCREV = "8454e4c99520f50290595fcce4dbeb1420e6e0bd"
+SRC_URI = "git://github.com/soccentric-zion/Zion-APU.git;protocol=https;branch=master"
+SRCREV = "e9ddb325a83dfae6424746e1cef43d1756fafc74"
 
 PV = "0.1.0+git${SRCPV}"
 # zion's pinned poky has no UNPACKDIR (older walnascar), so S stays under WORKDIR.

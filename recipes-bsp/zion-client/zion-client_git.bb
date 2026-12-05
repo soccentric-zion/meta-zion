@@ -8,13 +8,13 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 
 SRC_URI = " \
     git://github.com/soccentric-zion/Zion-Client.git;protocol=https;branch=master;name=client;destsuffix=Zion-Client \
-    git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=develop;name=hal;destsuffix=Zion-HAL \
+    git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master;name=hal;destsuffix=Zion-HAL \
 "
-SRCREV_client = "107991d664792aaec12c0cd26cb28828d57a6dfb"
+SRCREV_client = "124ddf496a99d28a430ed8c7e7e31a3c11e8c319"
 # Must be the HAL revision the Client was written against: its protos use the
 # `acadia.stream` package. The older SRCREV pinned in zion-hal_git.bb (a2acd66)
 # uses `zion.stream` and breaks the Client build.
-SRCREV_hal = "9a6edbe1fef4a48f51cb8366069a432d06894c3b"
+SRCREV_hal = "18d849fe7f27b1f7c8af740eaf3aa77d622b2b28"
 SRCREV_FORMAT = "client_hal"
 
 PV = "0.1.0+git${SRCPV}"

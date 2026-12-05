@@ -8,10 +8,10 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=34427171aa546aedb7f1ca753ae440cf"
 
 SRC_URI = " \
-    git://github.com/soccentric-zion/Zion-OTA-Agent.git;protocol=https;branch=develop \
+    git://github.com/soccentric-zion/Zion-OTA-Agent.git;protocol=https;branch=master \
     file://zion-ota-agent.tmpfiles \
 "
-SRCREV = "88b306b678e0567931bf0d376569f8fc028ef6e2"
+SRCREV = "eb2e4e4db1ba620f5506d1a73d591e30f91edd82"
 PV = "0.1.0+git${SRCPV}"
 S = "${WORKDIR}/git"
 
