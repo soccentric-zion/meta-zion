@@ -14,6 +14,7 @@ repo, which pulls this layer in through `kas/repos/meta-zion.yaml`.
 ```
 conf/layer.conf              layer registration (BBFILE_COLLECTIONS meta-zion)
 recipes-bsp/                 zion-hal, Zion U-Boot boot script (A/B slot logic)
+recipes-apps/                zion-apu, zion-rpu-app, webconfig, instrumentation
 recipes-kernel/              linux-xlnx bbappend + kernel config fragment
                              (zion-base.cfg: spidev, system monitor, TRNG,
                              NVMe, SPI CAN controllers)
@@ -39,6 +40,19 @@ wic/sdimage-zynqmp.wks       4-partition A/B SD card layout:
                                p3 8G  ext4  'rootfs-b'   standby slot
                                p4 512M ext4 'home'       persistent /home
 ```
+
+## Images
+
+| Image | Contents | Default build |
+|---|---|:---:|
+| `zion-image-production` | platform base, HAL, APU and RPU link, WebConfig, Instrumentation | yes |
+| `zion-image-ivv` | production plus Zion-Client | yes |
+
+`zion-image` is the shared base (also used by the domain variants).
+
+All Yocto recipes for the Zion components live in this layer. Component
+repositories carry no layers of their own. The webconfig recipes pin one
+Zion-Configuration commit in `recipes-apps/webconfig/webconfig-source.inc`.
 
 ## A/B OTA flow
 

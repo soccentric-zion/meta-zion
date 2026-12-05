@@ -1,7 +1,7 @@
 [Unit]
-Description=Zion late-boot health check (HAL present, client active)
-After=zion-client.service network-online.target
-Wants=zion-client.service
+Description=Zion late-boot health check (HAL present, main service active)
+After=zion-client.service webconfigd.service network-online.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot
