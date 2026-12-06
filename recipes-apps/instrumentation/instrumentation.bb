@@ -8,18 +8,8 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-Instrumentation.git;protocol=https;branch=master"
-# Pinned, not AUTOREV. Two builds of the same release tag must produce the same
-# software, which is disqualifying to get wrong for an image with an OTA story:
-# a SWUpdate artifact built from a floating branch is not reproducible, so a
-# rollback cannot be reasoned about. Bump this deliberately when releasing.
-#
-# For bring-up, a floating branch is still available without editing the
-# recipe: set ZION_DEV_BUILD = "1" in local.conf. That is opt-in on purpose
-# -- a release build must never silently float.
-# Held in its own variable: referencing SRCREV from inside SRCREV's own
-# expansion is self-referential and bitbake would recurse on it.
-INSTR_SRCREV ?= "684b0871435f06af55c604caafc2e100b00272fe"
-SRCREV = "${@d.getVar('AUTOREV') if d.getVar('ZION_DEV_BUILD') == '1' else d.getVar('INSTR_SRCREV')}"
+# Follows the tip of master, like every Zion component in this layer.
+SRCREV = "${AUTOREV}"
 # One version for the whole suite (REQ §2). This used to read PV from
 # S/VERSION via a python expression: PV -> S -> WORKDIR -> PV (WORKDIR's own
 # definition in bitbake.conf embeds PV), an unconditional circular

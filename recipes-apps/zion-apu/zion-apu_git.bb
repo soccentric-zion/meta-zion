@@ -8,7 +8,7 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-APU.git;protocol=https;branch=master"
-SRCREV = "e9ddb325a83dfae6424746e1cef43d1756fafc74"
+SRCREV = "${AUTOREV}"
 
 PV = "0.1.0+git${SRCPV}"
 # zion's pinned poky has no UNPACKDIR (older walnascar), so S stays under WORKDIR.
@@ -27,7 +27,7 @@ EXTRA_OECMAKE = " \
     -DZION_APU_FETCH_DEPS=OFF \
     -DZION_APU_INSTALL_DATA=OFF \
     -DZION_APU_WARNINGS_AS_ERRORS=OFF \
-    -DZION_APU_BUILD_ID=${@d.getVar('SRCREV')[:7]} \
+    -DZION_APU_BUILD_ID=$(git -C ${S} rev-parse --short=7 HEAD) \
     -DFLATC_EXECUTABLE=${STAGING_BINDIR_NATIVE}/flatc \
     -DFLATBUFFERS_INCLUDE_DIR=${STAGING_INCDIR} \
 "

@@ -51,8 +51,8 @@ wic/sdimage-zynqmp.wks       4-partition A/B SD card layout:
 `zion-image` is the shared base (also used by the domain variants).
 
 All Yocto recipes for the Zion components live in this layer. Component
-repositories carry no layers of their own. The webconfig recipes pin one
-Zion-Configuration commit in `recipes-apps/webconfig/webconfig-source.inc`.
+repositories carry no layers of their own. Every Zion component recipe follows
+the tip of its repository's `master` (`SRCREV = "${AUTOREV}"`).
 
 ## A/B OTA flow
 

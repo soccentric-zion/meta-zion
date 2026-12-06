@@ -8,7 +8,7 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-RPU.git;protocol=https;branch=master"
-SRCREV = "8c3bbeed48ba5a81d53104347d2dda43a6dd1572"
+SRCREV = "${AUTOREV}"
 
 PV = "0.1.0+git${SRCPV}"
 # zion's pinned poky has no UNPACKDIR (older walnascar), so S stays under WORKDIR.

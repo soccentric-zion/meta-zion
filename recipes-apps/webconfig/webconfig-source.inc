@@ -1,4 +1,4 @@
 # Zion-Configuration source, shared by the webconfig recipes.
 WEBCONFIG_SRC_URI = "git://github.com/soccentric-zion/Zion-Configuration.git;protocol=https;branch=master"
-SRCREV = "1e48e9b2481a1fa782f1ee7356767abac1d4f0b5"
+SRCREV = "${AUTOREV}"
 PV = "0.1.0+git${SRCPV}"

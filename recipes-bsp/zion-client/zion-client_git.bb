@@ -1,6 +1,6 @@
 SUMMARY = "Zion Client — gRPC daemon for IV&V hardware validation"
 DESCRIPTION = "Daemon that streams HAL results to the Zion server and exposes \
-the HAL service. Built against the pinned Zion-HAL sources (sibling checkout \
+the HAL service. Built against the Zion-HAL sources (sibling checkout \
 at ../Zion-HAL, as the upstream CMake expects)."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-Client"
 LICENSE = "MIT"
@@ -10,11 +10,9 @@ SRC_URI = " \
     git://github.com/soccentric-zion/Zion-Client.git;protocol=https;branch=master;name=client;destsuffix=Zion-Client \
     git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master;name=hal;destsuffix=Zion-HAL \
 "
-SRCREV_client = "124ddf496a99d28a430ed8c7e7e31a3c11e8c319"
-# Must be the HAL revision the Client was written against: its protos use the
-# `acadia.stream` package. The older SRCREV pinned in zion-hal_git.bb (a2acd66)
-# uses `zion.stream` and breaks the Client build.
-SRCREV_hal = "18d849fe7f27b1f7c8af740eaf3aa77d622b2b28"
+SRCREV_client = "${AUTOREV}"
+# Client and HAL both follow master; the Client's protos must match the HAL's.
+SRCREV_hal = "${AUTOREV}"
 SRCREV_FORMAT = "client_hal"
 
 PV = "0.1.0+git${SRCPV}"
