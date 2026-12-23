@@ -5,7 +5,7 @@
 # over D-Bus, authorised by polkit (50-webconfigd.polkit.rules).
 # Needs meta-openembedded/meta-oe (nlohmann-json, spdlog, yaml-cpp, argon2, ...).
 
-SUMMARY = "SoCcentric on-device web configuration daemon"
+SUMMARY = "SOCCENTRIC on-device web configuration daemon"
 DESCRIPTION = "Browser-based device configuration UI for embedded Linux; one C++ daemon, TLS."
 HOMEPAGE = "https://soccentric.example/webconfig"
 LICENSE = "AGPL-3.0-only"

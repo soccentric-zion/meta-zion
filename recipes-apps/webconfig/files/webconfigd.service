@@ -4,7 +4,7 @@
 # service-based firewall (the firewall applier never blocks it).
 
 [Unit]
-Description=SoCcentric on-device WebConfig daemon
+Description=SOCCENTRIC on-device WebConfig daemon
 After=network.target systemd-networkd.service
 Wants=network.target
 

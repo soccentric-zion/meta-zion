@@ -9,7 +9,7 @@
 # The engine loads this dir at startup; the per-section /api/v1/schemas/:section
 # endpoint exposes descriptors to the frontend renderer.
 
-SUMMARY = "SoCcentric WebConfig schema files"
+SUMMARY = "SOCCENTRIC WebConfig schema files"
 LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 

@@ -1,6 +1,6 @@
 # webconfig-manifest — the Zion board manifest, from Zion-Configuration's board-manifests/.
 
-SUMMARY = "SoCcentric WebConfig — Zion board manifest"
+SUMMARY = "SOCCENTRIC WebConfig — Zion board manifest"
 LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
