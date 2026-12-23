@@ -3,8 +3,8 @@ DESCRIPTION = "Daemon that streams HAL results to the Zion server and exposes \
 the HAL service. Built against the Zion-HAL sources (sibling checkout \
 at ../Zion-HAL, as the upstream CMake expects)."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-Client"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = " \
     git://github.com/soccentric-zion/Zion-Client.git;protocol=https;branch=master;name=client;destsuffix=Zion-Client \

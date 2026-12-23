@@ -4,8 +4,8 @@ DESCRIPTION = "zion-apud runs on the Cortex-A53 cores and talks to the Cortex-R5
 with logging, RPU status/control, and opt-in remoteproc firmware failover. Ships zion-apuctl, \
 the configuration file and a systemd service."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-APU"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-APU.git;protocol=https;branch=master"
 SRCREV = "${AUTOREV}"

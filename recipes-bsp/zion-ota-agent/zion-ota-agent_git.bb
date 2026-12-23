@@ -4,8 +4,8 @@ socket (/run/zion-ota/agent.sock, group zion-ota) that is reached only through a
 tunnel. Reports the A/B layout, receives a signed .swu, installs it into the inactive slot \
 with swupdate, and reboots / confirms / rolls back on request."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-OTA-Agent"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=34427171aa546aedb7f1ca753ae440cf"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = " \
     git://github.com/soccentric-zion/Zion-OTA-Agent.git;protocol=https;branch=master \

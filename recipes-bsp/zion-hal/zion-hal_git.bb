@@ -2,10 +2,10 @@ SUMMARY = "Zion Hardware Abstraction Layer"
 DESCRIPTION = "HAL library for the Zion platform (Zynq UltraScale+ MPSoC), \
 providing hardware abstraction interfaces."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-HAL"
-LICENSE = "MIT"
-# Upstream is MIT-licensed; BitBake uses the common MIT license text. BitBake requires
+LICENSE = "AGPL-3.0-only"
+# Upstream is AGPL-3.0-only; BitBake uses the common AGPL license text. BitBake requires
 # a LIC_FILES_CHKSUM entry. We point at a stable local file.
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = " \
     git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master \

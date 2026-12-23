@@ -4,8 +4,8 @@ optional zion.dtbo overlay) via fpga_manager/fpgautil if present, and \
 no-ops otherwise. Static/full reconfiguration only — partial \
 reconfiguration (DFX) is not implemented. Not \
 installed by default; opt-in per deployment."
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = " \
     file://zion-fpga-loader.sh \

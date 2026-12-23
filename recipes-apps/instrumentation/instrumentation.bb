@@ -4,8 +4,8 @@
 SUMMARY = "Zion Instrumentation on-device management and observability suite"
 DESCRIPTION = "Hub-and-spoke instrumentation: istate hub, nine spokes, one external face"
 HOMEPAGE = "https://zion.example"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-Instrumentation.git;protocol=https;branch=master"
 # Follows the tip of master, like every Zion component in this layer.

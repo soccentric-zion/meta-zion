@@ -4,8 +4,8 @@ that zion-apud (Zion-APU) and remoteproc can load it. The ELF itself is built wi
 flow described in Zion-RPU's doc/bringup-kv260.md and handed to this recipe with ZION_RPU_FW_ELF; \
 without it the package is empty apart from the documentation, and a warning says so."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-RPU"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-RPU.git;protocol=https;branch=master"
 SRCREV = "${AUTOREV}"

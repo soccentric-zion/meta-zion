@@ -3,8 +3,8 @@ DESCRIPTION = "Manages the lifecycle of firmware running on the Zynq UltraScale+
 RPU (dual-core Cortex-R5) via the Linux remoteproc framework. Firmware ELF files \
 are staged into /lib/firmware at runtime (not baked into the board) and can be \
 loaded, started, stopped, and reported on via the zion-rpu-firmware tool."
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = " \
     file://zion-rpu-firmware.sh \

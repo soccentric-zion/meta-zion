@@ -1,6 +1,6 @@
 SUMMARY = "Zion OS production image"
 DESCRIPTION = "Zion platform base with HAL, the APU and RPU link, WebConfig and Instrumentation."
-LICENSE = "MIT"
+LICENSE = "AGPL-3.0-only"
 
 ZION_VALIDATION_PACKAGES = ""
 

@@ -8,8 +8,8 @@
 SUMMARY = "SoCcentric on-device web configuration daemon"
 DESCRIPTION = "Browser-based device configuration UI for embedded Linux; one C++ daemon, TLS."
 HOMEPAGE = "https://soccentric.example/webconfig"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=faed9bcc3b178f3d68ef2a8a4f3ad0bc"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 require webconfig-source.inc
 

@@ -4,8 +4,8 @@ service) plus the packaged RPU firmware image (zion-link-rpu.elf, when ZION_RPU_
 see zion-rpu-app-firmware). The kernel remoteproc/rpmsg options are in recipes-kernel/linux/files/zion-base.cfg \
 and the generic firmware loader is zion-rpu-loader."
 HOMEPAGE = "https://github.com/soccentric-zion/Zion-OS"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 inherit packagegroup
 

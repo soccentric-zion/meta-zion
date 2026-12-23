@@ -2,8 +2,8 @@ SUMMARY = "Zion RPU (Cortex-R5F) remoteproc firmware loader"
 DESCRIPTION = "Systemd oneshot that loads /lib/firmware/zion-rpu0.elf onto \
 remoteproc0 if present, and no-ops otherwise. Ships the loading mechanism \
 only — no RPU firmware image is included."
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+LICENSE = "AGPL-3.0-only"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = " \
     file://zion-rpu-loader.sh \
