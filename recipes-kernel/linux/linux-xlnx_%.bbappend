@@ -5,7 +5,7 @@
 #
 #   zion-base.cfg     ZynqMP features the BSP leaves off (spidev, system
 #                     monitor, TRNG entropy, NVMe, SPI CAN controllers), and the
-#                     memory and process limits systemd enforces
+#                     limits and namespaces the systemd units rely on
 #   zion-network.cfg  nftables, NAT, WireGuard, bonding, bridging
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
