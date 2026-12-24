@@ -7,7 +7,8 @@ ID1=11111111111111111111111111111111
 ID2=22222222222222222222222222222222
 log=${WORK}/log
 fsck() { in_root bash "${FSCK}" 4 pst > "${log}" 2>&1; }
-init() { in_root bash "${INIT}" > "${log}" 2>&1; }
+OWNERS=${LAYER}/recipes-core/zion-pst/files/zion-pst-owners.sh
+init() { in_root env ZION_PST_OWNERS="${OWNERS}" bash "${INIT}" > "${log}" 2>&1; }
 
 make_card 1G; mount_root 2
 fsck || { cat "${log}"; fail "healthy partition"; }
@@ -35,6 +36,13 @@ echo ${ID2} > "${ROOT}/etc/machine-id"; init || fail "other slot"
 : > "${ROOT}/pst/machine-id"; init || fail "empty saved id"
 [[ "$(cat "${ROOT}/pst/machine-id")" == "${ID1}" ]] || fail "empty id not replaced"
 ok "machine-id is saved once and corrected in the other slot"
+
+# --- owners of an older image (all cases: tests/test-pst-owners.sh) ------------
+echo 'webconfig:x:703:703::/:/bin/false' >> "${ROOT}/etc/passwd"; echo 'webconfig:x:703:' >> "${ROOT}/etc/group"
+mkdir -p "${ROOT}/pst/webconfig"; echo x > "${ROOT}/pst/webconfig/config.db"; chown -R 980:987 "${ROOT}/pst/webconfig"
+init || { cat "${log}"; fail "boot with old owners"; }
+[[ "$(stat -c %u:%g "${ROOT}/pst/webconfig/config.db")" == 703:703 ]] || { cat "${log}"; fail "owner not corrected"; }
+ok "files with the owner numbers of an older image are given back"
 
 # --- a pending factory reset belongs to instr-factory-reset.service -------------
 mkdir -p "${ROOT}"/pst/{webconfig,system}

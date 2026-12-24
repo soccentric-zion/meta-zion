@@ -63,6 +63,14 @@ formatted automatically. To start over, with the card in a Linux PC:
 sudo mkfs.ext4 -L pst /dev/disk/by-partlabel/pst   # erases settings, accounts, keys, identity
 ```
 
+## Owners on `/pst`
+
+Files keep the numbers of their owners across an update, so the ids of all Zion
+users are fixed: `ZION_FIXED_IDS` in `recipes-core/images/zion-image.bb`. The
+image build stops when one is missing or different. For cards written by older
+images, `zion-pst-init.service` corrects wrong owners by name on every boot.
+Going back to such an older image is not covered: it does not know the new ids.
+
 ## Factory reset
 
 istate (Zion-Instrumentation) orders it with `/pst/system/.factory-reset` and

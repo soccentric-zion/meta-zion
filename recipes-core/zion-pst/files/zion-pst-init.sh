@@ -4,7 +4,9 @@
 #
 #   1. /pst not mounted: make the empty mount point immutable, so no service
 #      can write state to the root filesystem by mistake, and fail.
-#   2. /pst/machine-id: created once from the ID systemd made on first boot.
+#   2. Files on /pst with the owner numbers of an older image: corrected by
+#      zion-pst-owners.sh.
+#   3. /pst/machine-id: created once from the ID systemd made on first boot.
 #      An update copies it into the new slot (post-install.sh), so systemd and
 #      the journal already start with the right ID; a slot written in any
 #      other way is corrected here, before D-Bus and networkd start.
@@ -36,6 +38,9 @@ fi
 chown root:root "${PST}" && chmod 0755 "${PST}" || exit 1
 
 install -d -m 0700 -o root -g root "${PST}/ssh" || exit 1
+
+# Not fatal: a service that cannot read its files is better than no identity.
+"${ZION_PST_OWNERS:-/usr/lib/zion-pst/zion-pst-owners.sh}" || log "some owners on ${PST} could not be corrected"
 
 saved=$(cat "${PST}/machine-id" 2>/dev/null)
 current=$(cat "${ETC}/machine-id" 2>/dev/null)

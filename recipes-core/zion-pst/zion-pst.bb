@@ -9,6 +9,7 @@ SRC_URI = " \
     file://zion-pst-fsck.service \
     file://zion-home-fsck.service \
     file://zion-pst-init.sh \
+    file://zion-pst-owners.sh \
     file://zion-pst-init.service \
     file://sshdgenkeys-pst.conf \
     file://40-zion-hostkeys.conf \
@@ -31,6 +32,7 @@ do_install() {
     install -d ${D}${nonarch_libdir}/zion-pst
     install -m 0755 ${WORKDIR}/zion-pst-fsck.sh ${D}${nonarch_libdir}/zion-pst/
     install -m 0755 ${WORKDIR}/zion-pst-init.sh ${D}${nonarch_libdir}/zion-pst/
+    install -m 0755 ${WORKDIR}/zion-pst-owners.sh ${D}${nonarch_libdir}/zion-pst/
 
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${WORKDIR}/zion-pst-fsck.service ${D}${systemd_system_unitdir}/
