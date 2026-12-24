@@ -93,6 +93,8 @@ check() {  # prints the problems, one per line
 last=""
 started=${SECONDS}
 settled=false
+# The first check can take a while on a busy boot; never leave the file missing.
+publish "STARTING: first check is running"
 while true; do
     count_restarts
     problems=$(check | paste -sd ';' | sed 's/;/; /g')

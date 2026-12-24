@@ -65,6 +65,7 @@ done
 systemctl daemon-reload
 
 systemctl start zion-healthcheck.service
+want '^STARTING: first check is running' 2
 want '^STARTING: .*instr-alarms.service is inactive' 8
 systemctl start "${UNITS[@]}"
 never_until '^FAIL' '^PASS' 10
