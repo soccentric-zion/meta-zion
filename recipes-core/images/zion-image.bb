@@ -103,7 +103,7 @@ IMAGE_FEATURES += "ptest-pkgs"
 
 # Operator account — username: zion, password: zion (TTY + SSH login)
 # The data partition (/home) is created by zion-data-init on first boot,
-# so use -M (--no-create-home) like the Acadia reference.
+# so use -M (--no-create-home).
 # NOTE: EXTRA_USERS_PARAMS values are expanded through several layers of
 # shell (the set_user_group function and again inside `flock -c "..."`), so
 # a shadow hash would get mangled. Instead create the user here and set the

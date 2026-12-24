@@ -1,0 +1,28 @@
+[Unit]
+Description=Zion setup code for the first administrator
+RequiresMountsFor=/pst/webconfig
+After=systemd-tmpfiles-setup.service
+# The code is on the console before the first login prompt.
+Before=getty-pre.target webconfigd.service
+Wants=getty-pre.target
+
+[Service]
+Type=oneshot
+User=webconfig
+Group=webconfig
+EnvironmentFile=-/etc/default/webconfigd
+ExecStart=/usr/libexec/zion-setup-code
+# Login prompts that are already waiting print the new text.
+ExecStartPost=-+/sbin/agetty --reload
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/pst/webconfig /run/issue.d
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=none
+NoNewPrivileges=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

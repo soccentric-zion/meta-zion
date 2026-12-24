@@ -1,11 +1,13 @@
 # webconfigd.service — hardened, non-root (spec §4.8).
 #
-# Listens on :80 (plain HTTP) and :8443 (TLS). The UI port is always reachable regardless of the
+# Listens on :80 (redirect to HTTPS) and :8443 (TLS). The UI port is always reachable regardless of the
 # service-based firewall (the firewall applier never blocks it).
 
 [Unit]
 Description=SOCCENTRIC on-device WebConfig daemon
-After=network.target systemd-networkd.service
+After=network.target systemd-networkd.service instr-istate.service
+# Settings, accounts and certificates are on the persistent partition.
+RequiresMountsFor=/pst/webconfig
 Wants=network.target
 
 [Service]
@@ -19,7 +21,7 @@ ExecStart=/usr/bin/webconfigd
 # Read-only root + /usr; the daemon may only write its data partition.
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/webconfig
+ReadWritePaths=/pst/webconfig
 # No new privileges; no executing setuid binaries.
 NoNewPrivileges=true
 # Drop all capabilities except the ones genuinely needed (only binding
@@ -40,8 +42,10 @@ LockPersonality=true
 MemoryDenyWriteExecute=true
 RestrictRealtime=true
 RestrictNamespaces=true
-# Resource limits (spec §2: <15 MB RAM). The kernel enforces a ceiling.
-MemoryMax=32M
+# Ceiling with room for the gRPC client of istate. To be lowered once the real
+# use on a board is measured. It takes effect only with a kernel that has
+# CONFIG_MEMCG, which the BSP configuration leaves off.
+MemoryMax=64M
 # Restart policy.
 Restart=on-failure
 RestartSec=5

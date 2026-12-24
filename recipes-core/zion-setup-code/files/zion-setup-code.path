@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the setup code on the console when it is used or renewed
+
+[Path]
+PathChanged=/pst/webconfig/setup-code
+
+[Install]
+WantedBy=paths.target

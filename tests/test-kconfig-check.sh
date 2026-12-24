@@ -1,5 +1,6 @@
 #!/bin/sh
 # zion-check-kconfig.sh must fail when the final .config lost an option.
+cd "$(dirname "$0")" || exit 2
 F=../recipes-kernel/linux/files
 CHECK=$F/zion-check-kconfig.sh
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT

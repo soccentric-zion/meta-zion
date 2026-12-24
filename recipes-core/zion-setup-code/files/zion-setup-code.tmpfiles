@@ -1,0 +1,3 @@
+# The service runs as webconfig and may write only this file in /run/issue.d.
+d /run/issue.d 0755 root root -
+f /run/issue.d/50-zion-setup-code.issue 0600 webconfig webconfig -

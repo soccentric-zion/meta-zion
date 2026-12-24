@@ -3,7 +3,7 @@
 # tmpfiles, udev, defaults) ship inside the repo and are installed from it.
 SUMMARY = "Zion Instrumentation on-device management and observability suite"
 DESCRIPTION = "Hub-and-spoke instrumentation: istate hub, nine spokes, one external face"
-HOMEPAGE = "https://zion.example"
+HOMEPAGE = "https://github.com/soccentric-zion/Zion-Instrumentation"
 LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
@@ -18,7 +18,7 @@ SRCREV = "${AUTOREV}"
 # fleet (RecursionError: maximum recursion depth exceeded). Pin the
 # version literally instead, matching VERSION's current content, with
 # +git${SRCPV} for the exact commit built -- the standard bitbake idiom for
-# a git-fetched recipe (see e.g. Acadia-Configuration's webconfigd.bb).
+# a git-fetched recipe.
 # Bump the "1.0.0" by hand if VERSION changes.
 PV = "1.0.0+git${SRCPV}"
 S = "${WORKDIR}/git"
@@ -28,33 +28,48 @@ inherit cmake systemd pkgconfig useradd
 # One unprivileged system user per daemon (§10, §13). sysusers.d covers a
 # running system; this covers the rootfs at build time so file ownership is
 # right before anything starts.
+#
+# The ids are fixed: /pst survives an A/B update, and files there keep their
+# numbers. Ids 700 to 720 belong to Zion (webconfigd uses 703).
+#
+# Groups: instr-istate owns the sockets istate serves, instr-config admits the
+# web UI (webconfigd.bb adds its user), instr-apps admits applications.
+# instr-ota is a client of zion-ota-agent. polkitd (same definition as in the
+# polkit recipe) owns the rules directory.
 USERADD_PACKAGES = "${PN}"
-GROUPADD_PARAM:${PN} = "--system instr"
-USERADD_PARAM:${PN} = "--system --no-create-home --shell /sbin/nologin -g instr instr-istate; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-networkd; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-monitord; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-hardware; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-faults; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-alarms; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-logmanager; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-telemetry; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-ota; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-backup; \
-    --system --no-create-home --shell /sbin/nologin -g instr instr-configuration"
+GROUPADD_PARAM:${PN} = "--system --gid 700 instr; \
+    --system --gid 701 instr-config; \
+    --system --gid 702 instr-apps; \
+    --system --gid 710 instr-istate; \
+    --system zion-ota"
+INSTR_USER = "--system --no-create-home --home-dir /var/empty --shell /sbin/nologin -g instr"
+USERADD_PARAM:${PN} = "${INSTR_USER} --uid 710 instr-istate; \
+    ${INSTR_USER} --uid 711 instr-networkd; \
+    ${INSTR_USER} --uid 712 instr-monitord; \
+    ${INSTR_USER} --uid 713 instr-hardware; \
+    ${INSTR_USER} --uid 714 instr-faults; \
+    ${INSTR_USER} --uid 715 instr-alarms; \
+    ${INSTR_USER} --uid 716 -G instr-apps instr-logmanager; \
+    ${INSTR_USER} --uid 717 instr-telemetry; \
+    ${INSTR_USER} --uid 718 -G zion-ota instr-ota; \
+    ${INSTR_USER} --uid 719 instr-backup; \
+    --system --no-create-home --user-group --home-dir ${sysconfdir}/polkit-1 --shell /bin/nologin polkitd"
 
-DEPENDS = "grpc grpc-native protobuf protobuf-native yaml-cpp openssl"
-# Runtime tools networkd and ota actually invoke (see the platform layer):
-# iproute2 for interfaces and routes, nftables for firewall and NAT,
-# wpa-supplicant/hostapd for wireless client and AP mode, wireguard-tools
-# for the tunnel, the time daemons istate's policy drives, and SWUpdate as
-# the update engine.
+DEPENDS = "grpc grpc-native protobuf protobuf-native yaml-cpp openssl curl"
+# Runtime tools networkd actually invokes (see the platform layer): iproute2
+# for interfaces and routes, nftables for firewall and NAT,
+# wpa-supplicant/hostapd for wireless client and AP mode, wireguard-tools for
+# the tunnel, and the time daemons istate's policy drives. Units are
+# controlled through polkit, updates through zion-ota-agent.
 RDEPENDS:${PN} = "\
     iproute2 nftables \
     wireguard-tools \
     wpa-supplicant hostapd \
     chrony linuxptp gpsd \
-    swupdate \
+    zion-ota-agent \
     openssh-sshd \
+    polkit \
+    ca-certificates \
 "
 
 EXTRA_OECMAKE = " \
@@ -113,6 +128,17 @@ do_install() {
     install -m 0644 ${S}/system/sysusers.d/instrumentation.conf ${D}${sysconfdir}/sysusers.d/
     install -d ${D}${nonarch_libdir}/tmpfiles.d
     install -m 0644 ${S}/system/tmpfiles.d/instrumentation.conf ${D}${nonarch_libdir}/tmpfiles.d/
+    # polkit: which units and network actions the daemons may use. rpm needs
+    # the same owner and mode for the directory as in the polkit package.
+    install -d ${D}${datadir}/polkit-1/rules.d
+    if [ -f ${S}/system/polkit-1/rules.d/60-instrumentation.rules ]; then
+        install -m 0644 ${S}/system/polkit-1/rules.d/60-instrumentation.rules \
+                        ${D}${datadir}/polkit-1/rules.d/
+    else
+        bbwarn "Zion-Instrumentation has no polkit rules yet: network and service settings cannot be applied"
+    fi
+    chmod 700 ${D}${datadir}/polkit-1/rules.d
+    chown polkitd:root ${D}${datadir}/polkit-1/rules.d
     install -d ${D}${sysconfdir}/udev/rules.d
     install -m 0644 ${S}/system/udev/70-instrumentation.rules ${D}${sysconfdir}/udev/rules.d/
     # Descriptors: install this MACHINE's set under the plain names the
@@ -169,79 +195,13 @@ SYSTEMD_PACKAGES = "${PN}"
 SYSTEMD_SERVICE:${PN} = "instr-istate.service instr-networkd.service instr-monitord.service instr-hardware.service instr-faults.service instr-alarms.service instr-logmanager.service instr-telemetry.service instr-ota.service instr-backup.service"
 SYSTEMD_AUTO_ENABLE = "enable"
 
-# Which board's descriptors go into this image.
-#
-# These overrides key on MACHINE, so they must spell MACHINE exactly. They
-# previously read `jetson-orin-nano` / `jetson-agx-orin`, which are descriptor
-# names, not machines -- no override ever matched, INSTR_BOARD kept its
-# `x86-64` default, and every Jetson image shipped x86-64 devices.yaml,
-# capabilities.yaml and resource-profile.yaml. That is exactly the failure the
-# comment in do_install says this mechanism exists to prevent. See Task.md D-02.
-#
-# The MACHINE list is Arches-OS/kas/boards/*.yaml. The p-numbers are NVIDIA
-# module/carrier part numbers: p3767 is the Orin Nano / Orin NX module and
-# p3701 is the AGX Orin module, so each maps to that module's descriptor set.
-#
-# COMPATIBLE_MACHINE restricts parsing to exactly the MACHINEs listed below.
-# Without it, wiring this layer into any kas build makes bitbake parse this
-# recipe for every MACHINE in the layer set -- including Arches-OS's current
-# boards (jetson-nano-devkit, jetson-tx1-devkit, jetson-tx2-devkit*,
-# jetson-xavier-nx-devkit-tx2-nx), none of which have an INSTR_BOARD mapping
-# below -- and the do_install-guard python __anonymous() further down would
-# bb.fatal on every one of them. COMPATIBLE_MACHINE makes bitbake cleanly
-# skip the recipe there instead, exactly like an unmapped MACHINE should be
-# handled: refuse to guess, don't crash the whole layer set.
-COMPATIBLE_MACHINE = "^(jetson-orin-nano-devkit|jetson-orin-nano-devkit-nvme|p3509-a02-p3767-0000|p3768-0000-p3767-0000|p3768-0000-p3767-0001|p3768-0000-p3767-0003|p3768-0000-p3767-0004|jetson-agx-orin-devkit|jetson-agx-orin-devkit-industrial|p3737-0000-p3701-0004|p3737-0000-p3701-0005|zynq-ultrascale|zynq-7000|imx8m-plus|sitara-am62|raspberrypi4-64|raspberrypi5|qemux86-64|genericx86-64|k26-smk)$"
+# The descriptor set of the board (descriptors/*-${INSTR_BOARD}.yaml). KV260 and
+# KR260 share the k26-smk override and the set. Another machine is refused
+# rather than given a set that describes hardware it does not have.
+COMPATIBLE_MACHINE = "^k26-smk$"
+INSTR_BOARD = "zynq-ultrascale"
 
-INSTR_BOARD ?= ""
-
-# Orin Nano class (p3767 module).
-INSTR_BOARD:jetson-orin-nano-devkit = "jetson-orin-nano"
-INSTR_BOARD:jetson-orin-nano-devkit-nvme = "jetson-orin-nano"
-INSTR_BOARD:p3509-a02-p3767-0000 = "jetson-orin-nano"
-INSTR_BOARD:p3768-0000-p3767-0000 = "jetson-orin-nano"
-INSTR_BOARD:p3768-0000-p3767-0001 = "jetson-orin-nano"
-INSTR_BOARD:p3768-0000-p3767-0003 = "jetson-orin-nano"
-INSTR_BOARD:p3768-0000-p3767-0004 = "jetson-orin-nano"
-
-# AGX Orin class (p3701 module).
-INSTR_BOARD:jetson-agx-orin-devkit = "jetson-agx-orin"
-INSTR_BOARD:jetson-agx-orin-devkit-industrial = "jetson-agx-orin"
-INSTR_BOARD:p3737-0000-p3701-0004 = "jetson-agx-orin"
-INSTR_BOARD:p3737-0000-p3701-0005 = "jetson-agx-orin"
-
-# Non-Jetson targets the descriptor set covers, kept for the other fleet
-# boards and for host/emulator builds. These are explicit rather than a
-# catch-all default: an unmapped MACHINE must fail, not quietly pick one.
-INSTR_BOARD:zynq-ultrascale = "zynq-ultrascale"
-INSTR_BOARD:zynq-7000 = "zynq-7000"
-INSTR_BOARD:imx8m-plus = "imx8m-plus"
-INSTR_BOARD:sitara-am62 = "sitara-am62"
-INSTR_BOARD:raspberrypi4-64 = "rpi-4b"
-INSTR_BOARD:raspberrypi5 = "rpi-5"
-INSTR_BOARD:qemux86-64 = "x86-64"
-INSTR_BOARD:genericx86-64 = "x86-64"
-
-# KV260 and KR260 share the k26-smk override.
-INSTR_BOARD:k26-smk = "zynq-ultrascale"
-
-# Stop the build on an unmapped MACHINE rather than installing another board's
-# descriptors. A wrong descriptor set does not fail loudly at runtime -- the
-# daemons come up and describe hardware the board does not have -- so this is
-# the last point at which the mistake is cheap to catch.
-python __anonymous() {
-    board = d.getVar('INSTR_BOARD')
-    # The native variant only stages the host alarmgen: no descriptors shipped.
-    if bb.data.inherits_class('native', d):
-        return
-    if not board:
-        bb.fatal("instrumentation: no INSTR_BOARD mapping for MACHINE '%s'. "
-                 "Add an INSTR_BOARD:%s override to instrumentation.bb naming "
-                 "the descriptor set this board should ship (see descriptors/)."
-                 % (d.getVar('MACHINE'), d.getVar('MACHINE')))
-}
-
-FILES:${PN} += "${sysusersdir} ${nonarch_libdir}/tmpfiles.d ${datadir}/instrumentation"
+FILES:${PN} += "${nonarch_libdir}/tmpfiles.d ${datadir}/instrumentation ${datadir}/polkit-1"
 
 # ---- application SDK (-dev) (Task.md E-03) ----
 #

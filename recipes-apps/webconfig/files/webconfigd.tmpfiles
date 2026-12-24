@@ -1,0 +1,4 @@
+# Settings, accounts and certificates of webconfigd, on the partition that
+# survives updates. "Z" repairs the owner should the user id ever change.
+d /pst/webconfig 0700 webconfig webconfig -
+Z /pst/webconfig ~0700 webconfig webconfig -

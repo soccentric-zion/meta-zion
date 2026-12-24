@@ -9,12 +9,13 @@ SRC_URI = "${WEBCONFIG_SRC_URI}"
 S = "${WORKDIR}/git"
 
 
-# The real manifest file (Checkpoint 0.5: this used to default to
-# "generic.yaml", the wrong platform's data in the wrong format, silently —
-# every image built from this layer got the generic fallback). Override
-# per-MACHINE only if a future board revision needs a distinct manifest file
-# (see webconfig-manifest.bbappend for the real Zynq UltraScale+ MACHINE binding).
 WEBCONFIG_BOARD_FILE ?= "zion.json"
+
+# Both boards use the same manifest file; only the name the UI shows differs.
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+WEBCONFIG_BOARD_NAME = ""
+WEBCONFIG_BOARD_NAME:k26-smk-kv-sdt = "Kria KV260 (Zion)"
+WEBCONFIG_BOARD_NAME:k26-smk-kr-sdt = "Kria KR260 (Zion)"
 
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
@@ -28,6 +29,12 @@ do_install() {
     # missing from the source (Checkpoint 0.5).
     test -f ${D}${datadir}/webconfig/board-manifest.json || \
         bbfatal "webconfig-manifest: board-manifests/${WEBCONFIG_BOARD_FILE} missing from the repository"
+
+    [ -n "${WEBCONFIG_BOARD_NAME}" ] || bbfatal "webconfig-manifest: no board name for ${MACHINE}"
+    sed -i 's/"board_name": *"[^"]*"/"board_name": "${WEBCONFIG_BOARD_NAME}"/' \
+        ${D}${datadir}/webconfig/board-manifest.json
+    grep -q '"board_name": "${WEBCONFIG_BOARD_NAME}"' ${D}${datadir}/webconfig/board-manifest.json || \
+        bbfatal "webconfig-manifest: ${WEBCONFIG_BOARD_FILE} has no board_name"
 }
 
 FILES:${PN} = "${datadir}/webconfig/board-manifest.json"
