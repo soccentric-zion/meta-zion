@@ -64,8 +64,8 @@ the tip of its repository's `master` (`SRCREV = "${AUTOREV}"`).
    (arms the U-Boot rollback counter) and writes `/boot/boot_state`.
 4. `boot.cmd.zion` (see `recipes-bsp/u-boot/`) selects the slot on every boot
    and rolls back automatically after 3 consecutive unconfirmed boots.
-5. `swupdate-bootcheck.service` health-checks the new slot and confirms it
-   (`/boot_ok`); `boot-watchdog.service` restores the previous kernel/DTB and
+5. `swupdate-bootcheck.service` health-checks the new slot; the operator then
+   confirms it from the Zion OTA app (`/boot_ok`). `boot-watchdog.service` restores the previous kernel/DTB and
    clears the marker if the slot is unhealthy.
 
 ## U-Boot environment (fw_printenv / fw_setenv)

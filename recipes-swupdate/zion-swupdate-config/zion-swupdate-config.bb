@@ -8,6 +8,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c5
 
 SRC_URI = " \
     file://swupdate.cfg \
+    file://hwrevision \
     file://swupdate-bootcheck.sh \
     file://swupdate-bootcheck.service \
     file://swupdate-webui.conf \
@@ -38,6 +39,10 @@ do_install() {
     install -d ${D}${sysconfdir}/swupdate
     install -m 0644 ${WORKDIR}/swupdate.cfg \
                     ${D}${sysconfdir}/swupdate/swupdate.cfg
+
+    # Board name + revision, matched against hardware-compatibility in
+    # sw-description. Without this file swupdate rejects every package.
+    install -m 0644 ${WORKDIR}/hwrevision ${D}${sysconfdir}/hwrevision
 
     # A/B slot helper scripts
     install -d ${D}${libdir}/swupdate
@@ -88,6 +93,7 @@ do_install() {
 FILES:${PN} += " \
     ${sysconfdir}/swupdate/ \
     ${sysconfdir}/fw_env.config \
+    ${sysconfdir}/hwrevision \
     ${sysconfdir}/udev/rules.d/60-zion-uboot-env.rules \
     ${libdir}/swupdate/ \
     ${sbindir}/boot-watchdog.sh \

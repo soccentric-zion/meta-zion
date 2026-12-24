@@ -22,12 +22,15 @@ software =
  *   4. post-install.sh sets the /boot/slot_b marker, drops
  *      /boot/upgrade_pending (arms the U-Boot rollback boot counter in
  *      boot.cmd.zion) and writes /boot/boot_state (tries_remaining=3).
- *   5. SWUpdate reboots via postupdatecmd.
+ *   5. The operator reboots (Zion OTA app, or by hand); SWUpdate does not.
+ *
+ * Every artifact carries a sha256 (filled in by `make swu`): swupdate is
+ * built with CONFIG_SIGNED_IMAGES and refuses entries without one.
  *
  * On next boot boot.cmd.zion selects the slot from the marker and counts
- * unconfirmed boots. After the apps are healthy swupdate-bootcheck.sh
- * confirms the slot (/boot_ok + confirmed=true); after 3 failed boots the
- * U-Boot script rolls back to the previous slot automatically.
+ * unconfirmed boots. The operator confirms the slot from the Zion OTA app
+ * (/boot_ok + confirmed=true); an unconfirmed slot is rolled back
+ * automatically once the boot-try limit is reached.
  */
 
 images: (
@@ -36,16 +39,19 @@ images: (
         type       = "raw";
         device     = "/dev/swupdate-inactive";
         compressed = "zlib";
+        sha256     = "@@SHA256_ROOTFS@@";
     },
     {
         filename = "@@KERNEL@@";
         type     = "rawfile";
         path     = "/boot/@@KERNEL@@";
+        sha256   = "@@SHA256_KERNEL@@";
     },
     {
         filename = "@@DTB@@";
         type     = "rawfile";
         path     = "/boot/@@DTB@@";
+        sha256   = "@@SHA256_DTB@@";
     }
 );
 
@@ -54,11 +60,13 @@ scripts: (
         filename = "pre-install.sh";
         type     = "shellscript";
         data     = "preinst";
+        sha256   = "@@SHA256_PREINST@@";
     },
     {
         filename = "post-install.sh";
         type     = "shellscript";
         data     = "postinst";
+        sha256   = "@@SHA256_POSTINST@@";
     }
 );
 };

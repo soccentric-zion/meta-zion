@@ -53,7 +53,8 @@ for f in ${BOOT_FILES}; do
         echo "[swupdate pre-install] backed up /boot/${f}"
     fi
 done
-mount -o remount,ro /boot
+# /boot stays writable: SWUpdate writes the new Image and system.dtb there
+# right after this script. post-install.sh remounts it read-only.
 
 # Create the stable symlink the image handler will write to
 ln -sf "${INACTIVE_DEV}" /dev/swupdate-inactive
