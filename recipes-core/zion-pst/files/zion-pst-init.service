@@ -1,5 +1,5 @@
 [Unit]
-Description=Set up the persistent partition (factory reset, machine-id)
+Description=Set up the persistent partition (machine-id)
 DefaultDependencies=no
 Wants=pst.mount
 After=pst.mount systemd-remount-fs.service

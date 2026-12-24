@@ -4,19 +4,17 @@
 #
 #   1. /pst not mounted: make the empty mount point immutable, so no service
 #      can write state to the root filesystem by mistake, and fail.
-#   2. /pst/system/factory-reset-pending: erase the web configuration and the
-#      SSH host keys. The marker goes last, so a power cut repeats the reset.
-#   3. /pst/machine-id: created once from the ID systemd made on first boot.
+#   2. /pst/machine-id: created once from the ID systemd made on first boot.
 #      An update copies it into the new slot (post-install.sh), so systemd and
 #      the journal already start with the right ID; a slot written in any
 #      other way is corrected here, before D-Bus and networkd start.
 #
-# SSH host keys are made by sshdgenkeys.service (see zion-pst.bb).
+# SSH host keys are made by sshdgenkeys.service (see zion-pst.bb). A factory
+# reset is carried out by instr-factory-reset.service (Zion-Instrumentation).
 
 set -uo pipefail
 PST=${ZION_PST:-/pst}
 ETC=${ZION_ETC:-/etc}
-MARKER=${PST}/system/factory-reset-pending
 
 log() { echo "$*" >&2; }
 
@@ -36,15 +34,6 @@ if ! mountpoint -q "${PST}"; then
     exit 1
 fi
 chown root:root "${PST}" && chmod 0755 "${PST}" || exit 1
-
-if [[ -e "${MARKER}" || -L "${MARKER}" ]]; then
-    log "factory reset: erasing the web configuration and SSH host keys"
-    for dir in "${PST}/webconfig" "${PST}/ssh"; do
-        [[ -d "${dir}" && ! -L "${dir}" ]] || continue
-        find "${dir}" -xdev -mindepth 1 -delete || { log "cannot erase ${dir}"; exit 1; }
-    done
-    sync -f "${PST}" && rm -f "${MARKER}" && sync -f "${PST}" || exit 1
-fi
 
 install -d -m 0700 -o root -g root "${PST}/ssh" || exit 1
 

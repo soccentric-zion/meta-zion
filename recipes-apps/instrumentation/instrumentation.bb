@@ -125,6 +125,9 @@ do_install() {
 
     install -d ${D}${systemd_unitdir}/system
     install -m 0644 ${S}/system/systemd/*.service ${D}${systemd_unitdir}/system/
+    # Clears /pst at the boot after a factory reset (instr-factory-reset.service).
+    install -d ${D}${libexecdir}
+    install -m 0755 ${S}/system/libexec/instr-factory-reset ${D}${libexecdir}/
     install -d ${D}${sysconfdir}/sysusers.d
     install -m 0644 ${S}/system/sysusers.d/instrumentation.conf ${D}${sysconfdir}/sysusers.d/
     install -d ${D}${nonarch_libdir}/tmpfiles.d
@@ -132,12 +135,8 @@ do_install() {
     # polkit: which units and network actions the daemons may use. rpm needs
     # the same owner and mode for the directory as in the polkit package.
     install -d ${D}${datadir}/polkit-1/rules.d
-    if [ -f ${S}/system/polkit-1/rules.d/60-instrumentation.rules ]; then
-        install -m 0644 ${S}/system/polkit-1/rules.d/60-instrumentation.rules \
-                        ${D}${datadir}/polkit-1/rules.d/
-    else
-        bbwarn "Zion-Instrumentation has no polkit rules yet: network and service settings cannot be applied"
-    fi
+    install -m 0644 ${S}/system/polkit-1/rules.d/60-instrumentation.rules \
+                    ${D}${datadir}/polkit-1/rules.d/
     chmod 700 ${D}${datadir}/polkit-1/rules.d
     chown polkitd:root ${D}${datadir}/polkit-1/rules.d
     install -d ${D}${sysconfdir}/udev/rules.d
@@ -193,7 +192,7 @@ do_install() {
 }
 
 SYSTEMD_PACKAGES = "${PN}"
-SYSTEMD_SERVICE:${PN} = "instr-istate.service instr-networkd.service instr-monitord.service instr-hardware.service instr-faults.service instr-alarms.service instr-logmanager.service instr-telemetry.service instr-ota.service instr-backup.service"
+SYSTEMD_SERVICE:${PN} = "instr-istate.service instr-networkd.service instr-monitord.service instr-hardware.service instr-faults.service instr-alarms.service instr-logmanager.service instr-telemetry.service instr-ota.service instr-backup.service instr-factory-reset.service"
 SYSTEMD_AUTO_ENABLE = "enable"
 
 # The descriptor set of the board (descriptors/*-${INSTR_BOARD}.yaml). KV260 and

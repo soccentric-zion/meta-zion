@@ -1,6 +1,5 @@
 #!/bin/bash
-# zion-pst-fsck and zion-pst-init: damage, missing partition, identity,
-# factory reset.
+# zion-pst-fsck and zion-pst-init: damage, missing partition, identity.
 . /layer/tests/disk/lib.sh
 FSCK=${LAYER}/recipes-core/zion-pst/files/zion-pst-fsck.sh
 INIT=${LAYER}/recipes-core/zion-pst/files/zion-pst-init.sh
@@ -37,17 +36,12 @@ echo ${ID2} > "${ROOT}/etc/machine-id"; init || fail "other slot"
 [[ "$(cat "${ROOT}/pst/machine-id")" == "${ID1}" ]] || fail "empty id not replaced"
 ok "machine-id is saved once and corrected in the other slot"
 
-# --- factory reset ------------------------------------------------------------
-mkdir -p "${ROOT}"/pst/{webconfig/certs,system}
-echo x > "${ROOT}/pst/webconfig/certs/key"; echo x > "${ROOT}/pst/webconfig/.db"; echo x > "${ROOT}/pst/ssh/k"
-echo x > "${ROOT}/pst/system/other"; ln -s /pst/keep "${ROOT}/pst/webconfig/link"
-init || fail "no reset pending"; [[ -e "${ROOT}/pst/webconfig/.db" ]] || fail "erased without a marker"
-touch "${ROOT}/pst/system/factory-reset-pending"
-init || { cat "${log}"; fail "factory reset"; }
-[[ -d "${ROOT}/pst/webconfig" && -z "$(ls -A "${ROOT}/pst/webconfig")" && -z "$(ls -A "${ROOT}/pst/ssh")" ]] || fail "not erased"
-[[ ! -e "${ROOT}/pst/system/factory-reset-pending" && -e "${ROOT}/pst/system/other" && -e "${ROOT}/pst/keep" ]] || fail "wrong files"
-[[ "$(cat "${ROOT}/pst/machine-id")" == "${ID1}" ]] || fail "identity lost"
-ok "factory reset"
+# --- a pending factory reset belongs to instr-factory-reset.service -------------
+mkdir -p "${ROOT}"/pst/{webconfig,system}
+echo x > "${ROOT}/pst/webconfig/.db"; echo x > "${ROOT}/pst/ssh/k"; touch "${ROOT}/pst/system/.factory-reset"
+init || { cat "${log}"; fail "boot with a pending reset"; }
+[[ -e "${ROOT}/pst/webconfig/.db" && -e "${ROOT}/pst/ssh/k" && -e "${ROOT}/pst/system/.factory-reset" ]] || fail "zion-pst-init took part in the reset"
+ok "factory reset is left to Instrumentation"
 
 # --- not mountable --------------------------------------------------------------
 umount "${ROOT}/pst"

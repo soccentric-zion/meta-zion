@@ -65,10 +65,12 @@ sudo mkfs.ext4 -L pst /dev/disk/by-partlabel/pst   # erases settings, accounts, 
 
 ## Factory reset
 
-A file `/pst/system/factory-reset-pending` makes `zion-pst-init.service` erase
-the contents of `/pst/webconfig` and the SSH host keys on the next boot, before
-webconfigd starts. The marker is removed last, so a power cut repeats the reset.
-The machine ID stays.
+istate (Zion-Instrumentation) orders it with `/pst/system/.factory-reset` and
+restarts the device. On that boot `instr-factory-reset.service` clears the
+settings, HQ pairing, web accounts, logs and backups on `/pst`, before any
+service uses them; the console then shows a new setup code. The order is
+removed last, so a power cut repeats the reset. The device identity, the
+machine ID, the SSH host keys and `/home` stay.
 
 ## Update, step by step
 

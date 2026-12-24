@@ -1,7 +1,6 @@
 SUMMARY = "Zion persistent partition (/pst): check, repair and first-boot setup"
-DESCRIPTION = "Repairs /pst and /home before they are mounted, keeps the machine-id and the \
-SSH host keys on it so that they survive A/B updates, and carries out a pending \
-factory reset."
+DESCRIPTION = "Repairs /pst and /home before they are mounted, and keeps the machine-id and \
+the SSH host keys on it so that they survive A/B updates."
 LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
