@@ -13,7 +13,13 @@ PST=${ZION_PST:-/pst}
 ETC=${ZION_ETC:-/etc}
 failed=0
 
-id_of() { awk -F: -v n="$2" '$1 == n { print $3; exit }' "${ETC}/$1"; }
+# id_of <passwd|group> <name>
+id_of() {
+    local name id
+    while IFS=: read -r name _ id _; do
+        [[ "${name}" != "$2" ]] || { echo "${id}"; return; }
+    done < "${ETC}/$1"
+}
 
 # own <directory> <user> <group> [find options]
 own() {
