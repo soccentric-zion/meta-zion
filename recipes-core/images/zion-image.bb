@@ -38,11 +38,11 @@ IMAGE_INSTALL:append = " \
 # (KV260 and KR260 both use the k26-smk machine override).
 IMAGE_INSTALL:append:k26-smk = " swupdate swupdate-client zion-swupdate-config"
 
-# Home partition init (persistent /home on the data partition)
+# /pst check and first-boot setup (machine-id, SSH host keys), and /home growth
 # NOTE: expand-rootfs must NOT be installed in the A/B OTA layout — the
 # rootfs slots are fixed-size (rootfs-a/rootfs-b) and a resized active slot
 # would overlap the standby slot.
-IMAGE_INSTALL:append = " zion-data-init"
+IMAGE_INSTALL:append = " zion-pst zion-data-init"
 
 # Connectivity
 IMAGE_INSTALL:append = " \
@@ -162,18 +162,32 @@ zion_user_password () {
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_user_password"
 
-# Mount the FAT boot partition (p1, label 'boot') and the persistent data
-# partition (p4, label 'home') — both created at build time by the meta-zion
-# wic plugins. p4 (home) is grown to fill the card on first boot by
-# zion-data-init. LABEL= is used (never /dev/ names) so the same image works
-# on KV260 (SD = mmcblk1) and KR260 (SD = sda via USB bridge).
+# Mount the FAT boot partition (p1), the persistent state (p4, 'pst') and the
+# data partition (p5, 'home'), all created at build time by wic. LABEL= is used
+# (never /dev/ names) so the same image works on KV260 (SD = mmcblk1) and
+# KR260 (SD = sda via USB bridge).
+# nofail: with a broken /pst or /home the device still boots; zion-healthcheck
+# reports FAIL. Units that use /pst need RequiresMountsFor=/pst, because nofail
+# also takes the mount out of local-fs.target's ordering.
 zion_fstab_ab () {
     grep -q "LABEL=boot" ${IMAGE_ROOTFS}/etc/fstab || \
         echo "LABEL=boot  /boot  vfat  defaults  0  0" >> ${IMAGE_ROOTFS}/etc/fstab
+    grep -q "LABEL=pst" ${IMAGE_ROOTFS}/etc/fstab || \
+        echo "LABEL=pst  /pst  ext4  nodev,nosuid,errors=remount-ro,nofail,x-systemd.device-timeout=30s  0  2" >> ${IMAGE_ROOTFS}/etc/fstab
     grep -q "LABEL=home" ${IMAGE_ROOTFS}/etc/fstab || \
-        echo "LABEL=home  /home  ext4  defaults,nofail  0  2" >> ${IMAGE_ROOTFS}/etc/fstab
+        echo "LABEL=home  /home  ext4  nodev,nosuid,nofail  0  2" >> ${IMAGE_ROOTFS}/etc/fstab
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_fstab_ab"
+
+# Units that must be active for zion-healthcheck to report PASS. An explicit list,
+# so that a unit missing from the image is a FAIL and not overlooked.
+ZION_HEALTH_UNITS ?= "zion-ota-agent.service"
+ZION_HEALTH_UNITS:append = " ${@'zion-client.service' if 'zion-client' in (d.getVar('ZION_VALIDATION_PACKAGES') or '').split() else ''}"
+zion_health_units () {
+    install -d ${IMAGE_ROOTFS}${nonarch_libdir}/zion/health.d
+    printf '%s\n' ${ZION_HEALTH_UNITS} > ${IMAGE_ROOTFS}${nonarch_libdir}/zion/health.d/image.units
+}
+ROOTFS_POSTPROCESS_COMMAND:append = " zion_health_units"
 
 # Developer images: members of "sudo" may run commands as root with their
 # password, and SSH accepts the password of user zion.

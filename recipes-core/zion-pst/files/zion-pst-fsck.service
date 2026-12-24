@@ -1,0 +1,15 @@
+[Unit]
+Description=Check and repair the persistent partition
+DefaultDependencies=no
+Before=pst.mount systemd-fsck@dev-disk-by\x2dlabel-pst.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zion-pst/zion-pst-fsck.sh
+TimeoutStartSec=300
+
+[Install]
+WantedBy=sysinit.target

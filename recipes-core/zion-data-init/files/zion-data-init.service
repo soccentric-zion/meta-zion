@@ -1,9 +1,9 @@
 [Unit]
-Description=Initialise /home on first boot (persistent home partition)
+Description=Create home directories and grow /home to fill the card
 Documentation=file:///usr/lib/zion-data-init/zion-data-init.sh
 After=local-fs.target
 RequiresMountsFor=/home
-Before=getty.target sshd.service
+Before=getty.target sshd.service zion-ota-agent.service
 
 [Service]
 Type=oneshot

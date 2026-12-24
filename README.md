@@ -22,7 +22,8 @@ recipes-kernel/              linux-xlnx bbappend + kernel config fragments
                              The build fails if an option is dropped
 recipes-connectivity/        zion-connectivity, chrony, openssh
                              hardening drop-in (root SSH login disabled)
-recipes-core/                zion-image (+ 20 domain variants), zion-data-init,
+recipes-core/                zion-image (+ 20 domain variants), zion-pst (/pst),
+                             zion-data-init (/home),
                              zion-services, packagegroups, systemd config
 recipes-support/             zion-rpu-firmware, expand-rootfs
                              (single-partition layouts only)
@@ -34,13 +35,9 @@ scripts/lib/wic/             custom wic source plugins:
                                               meta-xilinx's wic (sector_size)
 swupdate/                    sw-description + pre/post-install scripts packaged
                              into every .swu by the Zion-OS `make swu` target
-wic/sdimage-zynqmp.wks       4-partition A/B SD card layout:
-                               p1 512M FAT32 'boot'      BOOT.BIN, Image,
-                                                         system.dtb, boot.scr,
-                                                         A/B slot markers
-                               p2 8G  ext4  'rootfs-a'   active slot
-                               p3 8G  ext4  'rootfs-b'   standby slot
-                               p4 512M ext4 'home'       persistent /home
+wic/sdimage-zynqmp.wks       GPT A/B card layout: p1 boot, p2 rootfs-a,
+                             p3 rootfs-b, p4 pst (/pst), p5 home (grows)
+tests/                       make test (shell only), make test-disk (Docker)
 ```
 
 ## Images
@@ -62,19 +59,11 @@ Development builds follow the tip of every component's `master`. For a release:
 2. Build with `ZION_RELEASE = "1"` in the build configuration. The recipes
    then use those commits, and the build stops if one is not a fixed commit.
 
-## A/B OTA flow
+## Disk layout, updates and persistent state
 
-1. `swupdate pre-install.sh` finds the inactive slot by partition label and
-   backs up the shared kernel/DTB (`Image`, `system.dtb` → `.prev`).
-2. The raw handler streams `rootfs.ext4.gz` into the inactive slot; the new
-   kernel and DTB land in the boot partition.
-3. `post-install.sh` sets the `/boot/slot_b` marker, drops `upgrade_pending`
-   (arms the U-Boot rollback counter) and writes `/boot/boot_state`.
-4. `boot.cmd.zion` (see `recipes-bsp/u-boot/`) selects the slot on every boot
-   and rolls back automatically after 3 consecutive unconfirmed boots.
-5. `swupdate-bootcheck.service` health-checks the new slot; the operator then
-   confirms it from the Zion OTA app (`/boot_ok`). `boot-watchdog.service` restores the previous kernel/DTB and
-   clears the marker if the slot is unhealthy.
+See [swupdate/README.md](swupdate/README.md): the card layout, what survives an
+update, the update and rollback steps, the health verdict and how to repair
+`/pst`. Boards with the old 4-partition card need a one-time reflash.
 
 ## U-Boot environment (fw_printenv / fw_setenv)
 

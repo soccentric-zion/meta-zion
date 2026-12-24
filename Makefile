@@ -5,7 +5,7 @@
 # every repository without special-casing this one. `make test` checks the
 # shell scripts of the layer.
 
-.PHONY: all build test clean help
+.PHONY: all build test test-disk clean help
 
 .DEFAULT_GOAL := help
 
@@ -17,6 +17,9 @@ build:
 test:
 	@sh tests/run.sh
 
+test-disk:
+	@sh tests/disk/run.sh
+
 clean:
 	@echo "meta-zion: nothing to clean (this repository has no build step)."
 
@@ -24,5 +27,6 @@ help:
 	@echo "meta-zion — available targets:"
 	@echo "  make build   Print a no-op build message"
 	@echo "  make test    Check the scripts of the layer"
+	@echo "  make test-disk  Test the disk and update scripts (Docker, privileged)"
 	@echo "  make clean   Print a no-op clean message"
 	@echo "  make help    Show this help"

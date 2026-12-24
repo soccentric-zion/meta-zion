@@ -1,6 +1,6 @@
 SUMMARY = "Zion persistent home directory initialisation"
 DESCRIPTION = "Creates /home/zion on first boot after the persistent home \
-partition (p4) is mounted at /home."
+partition (p5) is mounted at /home, and grows it to fill the card."
 LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c55bf9493b7dd6e480788"
 
@@ -15,7 +15,10 @@ inherit systemd
 SYSTEMD_SERVICE:${PN}     = "zion-data-init.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
-RDEPENDS:${PN} = "bash util-linux parted e2fsprogs-resize2fs"
+RDEPENDS:${PN} = " \
+    bash gawk util-linux-blkid util-linux-mountpoint util-linux-partx util-linux-sfdisk \
+    e2fsprogs-dumpe2fs e2fsprogs-resize2fs \
+"
 
 do_install() {
     install -d ${D}${libdir}/zion-data-init
