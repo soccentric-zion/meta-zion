@@ -42,10 +42,10 @@ LockPersonality=true
 MemoryDenyWriteExecute=true
 RestrictRealtime=true
 RestrictNamespaces=true
-# Ceiling with room for the gRPC client of istate. To be lowered once the real
-# use on a board is measured. It takes effect only with a kernel that has
-# CONFIG_MEMCG, which the BSP configuration leaves off.
-MemoryMax=64M
+# Ceiling against a leak. Measured on x86-64: 18 MB with 100 open pages, plus
+# 19 MB while a password is hashed; the rest is room for the gRPC client of
+# istate. A 450 MB upload stays inside it, as file cache is reclaimed first.
+MemoryMax=96M
 # Restart policy.
 Restart=on-failure
 RestartSec=5

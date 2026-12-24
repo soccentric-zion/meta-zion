@@ -4,7 +4,8 @@
 # every supported Kria machine (KV260 and KR260 build the same kernel recipe):
 #
 #   zion-base.cfg     ZynqMP features the BSP leaves off (spidev, system
-#                     monitor, TRNG entropy, NVMe, SPI CAN controllers)
+#                     monitor, TRNG entropy, NVMe, SPI CAN controllers), and the
+#                     memory and process limits systemd enforces
 #   zion-network.cfg  nftables, NAT, WireGuard, bonding, bridging
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
