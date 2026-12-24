@@ -7,30 +7,31 @@ software =
 /*
  * Zynq UltraScale+ Kria (KV260 / KR260) — A/B rootfs OTA update
  *
- * Partition layout (meta-zion/wic/sdimage-zynqmp.wks):
- *   p1 /boot  FAT32  BOOT.BIN, Image, system.dtb, boot.scr + A/B markers
- *   p2        ext4   rootfs-a  (active slot)
- *   p3        ext4   rootfs-b  (standby slot)
- *   p4 /home  ext4   persistent data (never touched by OTA)
+ * Partition layout (meta-zion/wic/sdimage-zynqmp.wks, GPT):
+ *   p1 /boot  FAT32  BOOT.BIN, boot.scr, A/B markers,
+ *                    slot A: Image, system.dtb; slot B: slot-b/Image, slot-b/system.dtb
+ *   p2        ext4   rootfs-a
+ *   p3        ext4   rootfs-b
+ *   p4 /pst   ext4   settings, accounts, keys, identity (never replaced by OTA)
+ *   p5 /home  ext4   user data (never touched by OTA)
  *
  * Workflow:
- *   1. pre-install.sh  identifies the inactive slot by partition label,
- *      creates the /dev/swupdate-inactive symlink, and backs up the
- *      shared kernel and DTB (/boot/Image, /boot/system.dtb -> *.prev).
+ *   1. pre-install.sh  refuses any other layout, finds the inactive slot and
+ *      points /dev/swupdate-inactive and /run/swupdate-boot at it.
  *   2. The "raw" handler streams rootfs.ext4.gz into the inactive slot.
- *   3. The new Image and system.dtb are written into /boot/.
- *   4. post-install.sh sets the /boot/slot_b marker, drops
- *      /boot/upgrade_pending (arms the U-Boot rollback boot counter in
- *      boot.cmd.zion) and writes /boot/boot_state (tries_remaining=3).
- *   5. The operator reboots (Zion OTA app, or by hand); SWUpdate does not.
+ *   3. The new Image and system.dtb go next to it, in that slot's own place in
+ *      /boot. The running slot keeps its kernel, so a power cut is harmless.
+ *   4. post-install.sh prepares the new root filesystem (label, size,
+ *      machine-id), arms the rollback and switches the slot last.
+ *   5. The device is rebooted by whoever asked for the update; SWUpdate does not.
  *
  * Every artifact carries a sha256 (filled in by `make swu`): swupdate is
  * built with CONFIG_SIGNED_IMAGES and refuses entries without one.
  *
  * On next boot boot.cmd.zion selects the slot from the marker and counts
- * unconfirmed boots. The operator confirms the slot from the Zion OTA app
- * (/boot_ok + confirmed=true); an unconfirmed slot is rolled back
- * automatically once the boot-try limit is reached.
+ * unconfirmed boots. zion-ota-agent confirms the slot once /run/zion/health has
+ * been PASS for 60 s, or earlier on request. A slot that is not confirmed is
+ * rolled back: by the agent, by boot-watchdog, or by U-Boot after 3 boots.
  */
 
 images: (
@@ -44,13 +45,13 @@ images: (
     {
         filename = "@@KERNEL@@";
         type     = "rawfile";
-        path     = "/boot/@@KERNEL@@";
+        path     = "/run/swupdate-boot/@@KERNEL@@";
         sha256   = "@@SHA256_KERNEL@@";
     },
     {
         filename = "@@DTB@@";
         type     = "rawfile";
-        path     = "/boot/@@DTB@@";
+        path     = "/run/swupdate-boot/@@DTB@@";
         sha256   = "@@SHA256_DTB@@";
     }
 );

@@ -1,50 +1,36 @@
 #!/bin/bash
-# bootcount-reset.sh — OTA confirmation cleanup after a healthy boot.
+# bootcount-reset.sh — clears the U-Boot rollback counter of a confirmed slot.
 #
-# swupdate-bootcheck.sh already drops /boot/boot_ok for the U-Boot script
-# (which consumes it and resets its rollback counter). This service is the
-# belt-and-braces confirmation path: it also clears the U-Boot environment
-# via fw_setenv when /etc/fw_env.config matches the actual U-Boot env
-# storage (failures here are non-fatal — slot state lives in the boot
-# partition markers, not in the env).
+# zion-ota-agent already does this when it confirms a slot; this covers a power
+# cut in the middle of the confirmation. Failures of fw_setenv are not fatal:
+# the state that counts is in the boot partition markers.
 
 set -euo pipefail
 
-FW_SETENV=$(command -v fw_setenv  || true)
-FW_PRINTENV=$(command -v fw_printenv || true)
-
-# A slot on trial (boot_state confirmed=false) is confirmed by the operator through the Zion OTA
-# agent (ConfirmSlot), never automatically here. Without this guard every boot would drop
-# /boot/boot_ok and silently confirm an unverified update.
 if [[ -f /boot/boot_state ]] && grep -q '^confirmed=false' /boot/boot_state; then
-    logger -t bootcount-reset "slot on trial: waiting for operator confirmation (zion-ota-agent)"
+    logger -t bootcount-reset "slot on trial: waiting for confirmation (zion-ota-agent)"
     exit 0
 fi
 
-# Confirm for U-Boot (idempotent with swupdate-bootcheck)
-mount -o remount,rw /boot 2>/dev/null || true
-touch /boot/boot_ok 2>/dev/null || true
+# boot_ok must exist only while an update is pending: U-Boot would take it as
+# the confirmation of the next update and not arm its rollback.
+if [[ -e /boot/upgrade_pending && ! -e /boot/boot_ok ]]; then
+    mount -o remount,rw /boot
+    touch /boot/boot_ok
+    sync -f /boot
+fi
 mount -o remount,ro /boot 2>/dev/null || true
 
-if [[ -z "${FW_SETENV}" || ! -x "${FW_SETENV}" || ! -f /etc/fw_env.config ]]; then
-    logger -t bootcount-reset "fw_setenv or /etc/fw_env.config unavailable — boot_ok marker is authoritative"
+if ! command -v fw_setenv >/dev/null || [[ ! -f /etc/fw_env.config ]]; then
+    logger -t bootcount-reset "fw_setenv or /etc/fw_env.config unavailable"
     exit 0
 fi
 
-CURRENT=$(${FW_PRINTENV:-/bin/true} -n upgrade_available 2>/dev/null || echo "0")
-if [[ "${CURRENT}" == "0" || -z "${CURRENT}" ]]; then
-    logger -t bootcount-reset "upgrade_available already '${CURRENT}' — nothing to do"
-    exit 0
-fi
+CURRENT=$(fw_printenv -n upgrade_available 2>/dev/null || echo 0)
+[[ "${CURRENT}" == 0 || -z "${CURRENT}" ]] && exit 0
 
-if ! ${FW_SETENV} upgrade_available 0; then
-    logger -t bootcount-reset "ERROR: fw_setenv upgrade_available 0 failed"
-    exit 0
+if fw_setenv upgrade_available 0 && fw_setenv bootcount 0; then
+    logger -t bootcount-reset "slot confirmed: upgrade_available and bootcount cleared"
+else
+    logger -t bootcount-reset "ERROR: fw_setenv failed"
 fi
-if ! ${FW_SETENV} bootcount 0; then
-    logger -t bootcount-reset "ERROR: fw_setenv bootcount 0 failed"
-    exit 0
-fi
-
-logger -t bootcount-reset \
-    "Upgrade confirmed — upgrade_available cleared, bootcount reset to 0"

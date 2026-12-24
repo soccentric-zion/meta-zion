@@ -1,13 +1,7 @@
 [Unit]
-Description=SWUpdate boot health check — confirm OTA slot or trigger rollback
-After=local-fs.target
-Before=network.target network-online.target
+Description=Roll back an update that was not confirmed in time
 
 [Service]
 Type=oneshot
-RemainAfterExit=yes
 ExecStart=/usr/lib/swupdate/swupdate-bootcheck.sh
-TimeoutStartSec=120
-
-[Install]
-WantedBy=multi-user.target
+TimeoutStartSec=60

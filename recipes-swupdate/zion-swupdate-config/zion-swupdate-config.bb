@@ -11,6 +11,7 @@ SRC_URI = " \
     file://hwrevision \
     file://swupdate-bootcheck.sh \
     file://swupdate-bootcheck.service \
+    file://swupdate-bootcheck.timer \
     file://swupdate-webui.conf \
     file://boot-watchdog.sh \
     file://boot-watchdog.service \
@@ -26,13 +27,18 @@ SRC_URI = " \
 inherit systemd
 
 SYSTEMD_SERVICE:${PN} = " \
-    swupdate-bootcheck.service \
+    swupdate-bootcheck.timer \
     boot-watchdog.service \
     bootcount-reset.service \
 "
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
-RDEPENDS:${PN} = "swupdate bash util-linux openssl openssl-bin libubootenv udev"
+# e2fsprogs, coreutils and util-linux tools are used by the scripts in every .swu.
+RDEPENDS:${PN} = " \
+    swupdate bash coreutils util-linux openssl openssl-bin libubootenv udev \
+    util-linux-blkid util-linux-findmnt util-linux-mountpoint \
+    e2fsprogs-e2fsck e2fsprogs-resize2fs e2fsprogs-tune2fs \
+"
 
 do_install() {
     # swupdate main config
@@ -64,6 +70,8 @@ do_install() {
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${WORKDIR}/swupdate-bootcheck.service \
                     ${D}${systemd_system_unitdir}/swupdate-bootcheck.service
+    install -m 0644 ${WORKDIR}/swupdate-bootcheck.timer \
+                    ${D}${systemd_system_unitdir}/swupdate-bootcheck.timer
     install -m 0644 ${WORKDIR}/boot-watchdog.service \
                     ${D}${systemd_system_unitdir}/boot-watchdog.service
     install -m 0644 ${WORKDIR}/bootcount-reset.service \
@@ -99,6 +107,7 @@ FILES:${PN} += " \
     ${sbindir}/boot-watchdog.sh \
     ${sbindir}/swupdate-start.sh \
     ${systemd_system_unitdir}/swupdate-bootcheck.service \
+    ${systemd_system_unitdir}/swupdate-bootcheck.timer \
     ${systemd_system_unitdir}/boot-watchdog.service \
     ${systemd_system_unitdir}/bootcount-reset.service \
     ${systemd_system_unitdir}/swupdate.service.d/ \

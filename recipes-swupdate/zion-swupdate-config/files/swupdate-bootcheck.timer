@@ -1,0 +1,9 @@
+[Unit]
+Description=Check that a new slot was confirmed
+
+[Timer]
+OnBootSec=15min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

@@ -1,5 +1,5 @@
 [Unit]
-Description=Boot watchdog — decrement OTA try counter and rollback if exhausted
+Description=Boot watchdog — count the tries of a new slot, roll back when used up
 DefaultDependencies=no
 After=local-fs.target
 Before=basic.target

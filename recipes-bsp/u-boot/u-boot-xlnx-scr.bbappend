@@ -4,14 +4,14 @@
 # A/B slot selection (slot marker on the boot partition) and a firmware-level
 # rollback boot counter. The OTA flow it serves:
 #
-#   swupdate pre-install.sh   finds the inactive rootfs slot by label
-#   swupdate raw handler      writes the new rootfs into the inactive slot
-#   swupdate post-install.sh  touches /boot/slot_b (or removes it), writes
-#                             /boot/upgrade_pending + /boot/boot_state
+#   swupdate pre-install.sh   finds the inactive slot
+#   swupdate                  writes the new rootfs, kernel and DTB there
+#   swupdate post-install.sh  arms /boot/upgrade_pending + /boot/boot_state,
+#                             then switches /boot/slot_b
 #   next boot                 boot.cmd.zion selects the slot, enforces the
 #                             boot counter, consumes /boot_ok when present
-#   swupdate-bootcheck.sh     health-checks the slot, confirms (/boot_ok)
-#                             or rolls back (restores .prev kernel/DTB)
+#   zion-ota-agent            confirms the slot (/boot_ok) or rolls back
+#   boot-watchdog.sh          rolls back a slot nobody confirmed
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/u-boot-xlnx-scr:"
 

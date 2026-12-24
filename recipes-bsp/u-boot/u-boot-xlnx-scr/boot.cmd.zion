@@ -3,15 +3,21 @@
 # Overrides the stock Xilinx boot.cmd for the Zion machines. Adds:
 #   - A/B rootfs slot selection driven by the /slot_b marker file on the
 #     boot partition (p1): marker present -> rootfs-b (p3), absent -> rootfs-a (p2)
+#   - One kernel and device tree per slot: / for slot A, /slot-b for slot B
 #   - A firmware-level rollback boot counter (U-Boot env, saveenv): after 3
-#     consecutive unconfirmed boots the marker is removed and slot A boots
-#   - A /boot_ok handshake file, created by userspace (swupdate-bootcheck)
+#     consecutive unconfirmed boots the previous slot boots again
+#   - A /boot_ok handshake file, created by userspace (zion-ota-agent)
 #     once the new slot is healthy; consumed here on the next boot
+#   - panic=10, so that a kernel that cannot start counts as a failed boot
+#     instead of hanging
+#   - gpt, so that the kernel uses the backup partition table if a power cut
+#     damaged the primary one (zion-data-init rewrites both on first boot)
 #   - The PMU firmware node close, inherited from the Kria script
 #
 # State files on the boot partition (FAT):
 #   slot_b           boot from rootfs-b instead of rootfs-a
 #   upgrade_pending  an OTA is installed but not yet confirmed
+#   rollback_b       the slot to roll back to is B (absent: A)
 #   boot_ok          previous boot was confirmed healthy by userspace
 #
 # The state files are plain files: created/removed by SWUpdate scripts and
@@ -47,8 +53,13 @@ if test -e ${bootpart} /upgrade_pending; then
     setexpr bootcount ${bootcount} + 1
     saveenv
     if test ${bootcount} -ge 3; then
-        echo "!!! Zion OTA: boot limit reached — rolling back to slot A !!!"
-        fatrm ${bootpart} /slot_b
+        if test -e ${bootpart} /rollback_b; then
+            echo "!!! Zion OTA: boot limit reached - rolling back to slot B !!!"
+            fatwrite ${bootpart} ${scriptaddr} /slot_b 1
+        else
+            echo "!!! Zion OTA: boot limit reached - rolling back to slot A !!!"
+            fatrm ${bootpart} /slot_b
+        fi
         fatrm ${bootpart} /upgrade_pending
         setenv upgrade_available 0
         setenv bootcount 0
@@ -66,17 +77,22 @@ else
     setenv rootbase /dev/sda
     setenv rootsep ""
 fi
+setenv rootdev "${rootbase}${rootsep}2"
+setenv slotdir ""
 if test -e ${bootpart} /slot_b; then
-    setenv rootdev "${rootbase}${rootsep}3"
-else
-    setenv rootdev "${rootbase}${rootsep}2"
+    if test -e ${bootpart} /slot-b/@@KERNEL_IMAGE@@; then
+        setenv rootdev "${rootbase}${rootsep}3"
+        setenv slotdir /slot-b
+    else
+        echo "!!! Zion OTA: slot B has no kernel - booting slot A !!!"
+    fi
 fi
 
 # --- bootargs -----------------------------------------------------------------
 if test "${board_name}" = "${k24_starter}"; then
-    setenv bootargs "earlycon console=ttyPS1,115200 init_fatal_sh=1 cma=512M root=${rootdev} rootwait rw"
+    setenv bootargs "earlycon console=ttyPS1,115200 init_fatal_sh=1 panic=10 gpt cma=512M root=${rootdev} rootwait rw"
 else
-    setenv bootargs "earlycon console=ttyPS1,115200 init_fatal_sh=1 cma=800M root=${rootdev} rootwait rw"
+    setenv bootargs "earlycon console=ttyPS1,115200 init_fatal_sh=1 panic=10 gpt cma=800M root=${rootdev} rootwait rw"
 fi
 
 for boot_target in ${boot_targets};
@@ -87,13 +103,13 @@ if test "${boot_target}" = "mmc0" || test "${boot_target}" = "mmc1" || test "${b
         fatload ${devtype} ${devnum}:${distro_bootpart} @@FIT_IMAGE_LOAD_ADDRESS@@ @@FIT_IMAGE@@;
         bootm @@FIT_IMAGE_LOAD_ADDRESS@@;
     fi
-    if test -e ${devtype} ${devnum}:${distro_bootpart} /@@KERNEL_IMAGE@@; then
+    if test -e ${devtype} ${devnum}:${distro_bootpart} ${slotdir}/@@KERNEL_IMAGE@@; then
         echo "Loading @@KERNEL_IMAGE@@ at @@KERNEL_LOAD_ADDRESS@@"
-        fatload ${devtype} ${devnum}:${distro_bootpart} @@KERNEL_LOAD_ADDRESS@@ @@KERNEL_IMAGE@@;
+        fatload ${devtype} ${devnum}:${distro_bootpart} @@KERNEL_LOAD_ADDRESS@@ ${slotdir}/@@KERNEL_IMAGE@@;
     fi
-    if test -e ${devtype} ${devnum}:${distro_bootpart} /system.dtb; then
+    if test -e ${devtype} ${devnum}:${distro_bootpart} ${slotdir}/system.dtb; then
         echo "Loading system.dtb at @@DEVICETREE_ADDRESS@@"
-        fatload ${devtype} ${devnum}:${distro_bootpart} @@DEVICETREE_ADDRESS@@ system.dtb;
+        fatload ${devtype} ${devnum}:${distro_bootpart} @@DEVICETREE_ADDRESS@@ ${slotdir}/system.dtb;
         setenv fdtcontroladdr @@DEVICETREE_ADDRESS@@
     fi
     if test -e ${devtype} ${devnum}:${distro_bootpart} /devicetree/openamp.dtbo; then
