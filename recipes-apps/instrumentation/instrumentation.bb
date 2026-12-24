@@ -35,7 +35,8 @@ inherit cmake systemd pkgconfig useradd
 # right before anything starts.
 #
 # The ids are fixed: /pst survives an A/B update, and files there keep their
-# numbers. Ids 700 to 720 belong to Zion (webconfigd uses 703).
+# numbers. Ids 700 to 729 belong to Zion; the whole list is ZION_FIXED_IDS in
+# zion-image.bb, which the image build checks. Never change or reuse one.
 #
 # Groups: instr-istate owns the sockets istate serves, instr-config admits the
 # web UI (webconfigd.bb adds its user), instr-apps admits applications.
@@ -46,12 +47,13 @@ GROUPADD_PARAM:${PN} = "--system --gid 700 instr; \
     --system --gid 701 instr-config; \
     --system --gid 702 instr-apps; \
     --system --gid 710 instr-istate; \
-    --system zion-ota"
+    --system --gid 713 instr-hardware; \
+    --system --gid 720 zion-ota"
 INSTR_USER = "--system --no-create-home --home-dir /var/empty --shell /sbin/nologin -g instr"
 USERADD_PARAM:${PN} = "${INSTR_USER} --uid 710 instr-istate; \
     ${INSTR_USER} --uid 711 instr-networkd; \
     ${INSTR_USER} --uid 712 instr-monitord; \
-    ${INSTR_USER} --uid 713 instr-hardware; \
+    ${INSTR_USER} --uid 713 -G instr-hardware instr-hardware; \
     ${INSTR_USER} --uid 714 instr-faults; \
     ${INSTR_USER} --uid 715 instr-alarms; \
     ${INSTR_USER} --uid 716 -G instr-apps instr-logmanager; \
@@ -137,6 +139,8 @@ do_install() {
     # Clears /pst at the boot after a factory reset (instr-factory-reset.service).
     install -d ${D}${libexecdir}
     install -m 0755 ${S}/system/libexec/instr-factory-reset ${D}${libexecdir}/
+    # Copies the identity EEPROMs for istate (ExecStartPre= of its unit, as root).
+    install -m 0755 ${S}/system/libexec/instr-board-identity ${D}${libexecdir}/
     install -d ${D}${sysconfdir}/sysusers.d
     install -m 0644 ${S}/system/sysusers.d/instrumentation.conf ${D}${sysconfdir}/sysusers.d/
     install -d ${D}${nonarch_libdir}/tmpfiles.d

@@ -31,7 +31,8 @@ LDFLAGS:append = " -Wl,--copy-dt-needed-entries"
 
 # The device group whose members (user zion) may talk to the agent socket.
 USERADD_PACKAGES = "${PN}"
-GROUPADD_PARAM:${PN} = "-r zion-ota"
+# Fixed id, as in instrumentation.bb (ZION_FIXED_IDS in zion-image.bb).
+GROUPADD_PARAM:${PN} = "-r -g 720 zion-ota"
 
 do_install:append() {
     install -d ${D}${sysconfdir}/tmpfiles.d

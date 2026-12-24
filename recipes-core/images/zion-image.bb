@@ -133,7 +133,8 @@ IMAGE_FEATURES += "${@'tools-debug ptest-pkgs' if d.getVar('ZION_DEVELOPER_IMAGE
 # sudo — admin rights, developer images only.
 inherit extrausers
 ZION_USER_GROUPS = "systemd-journal,zion-ota,gpio,i2c,spi,hwrng,dialout${@',sudo' if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else ''}"
-EXTRA_USERS_PARAMS = "groupadd -r gpio; groupadd -r i2c; groupadd -r spi; groupadd -r hwrng; useradd -M -s /bin/bash -G ${ZION_USER_GROUPS} zion"
+EXTRA_USERS_PARAMS = "groupadd -r -g 721 gpio; groupadd -r -g 722 i2c; groupadd -r -g 723 spi; groupadd -r -g 724 hwrng; \
+    groupadd -g 1000 zion; useradd -M -u 1000 -g zion -s /bin/bash -G ${ZION_USER_GROUPS} zion"
 
 # Developer images: shadow hash of "zion" (sha512crypt, salt "zion"), i.e.
 # login zion/zion. Precomputed so the rootfs postprocess below needs no shell
@@ -256,3 +257,61 @@ zion_check_services () {
     done
 }
 IMAGE_PREPROCESS_COMMAND:append = " zion_check_services"
+
+# User and group ids that must be the same in every image: /pst and /home survive an update and
+# keep the numbers. "name:uid:gid" is a user and its main group, "name::gid" a group. The recipes
+# set the ids; the build stops here when one differs. Never change or reuse an id.
+ZION_FIXED_IDS = " \
+    instr::700 instr-config::701 instr-apps::702 webconfig::703 \
+    instr-istate::710 instr-hardware::713 \
+    zion-ota::720 gpio::721 i2c::722 spi::723 hwrng::724 zion::1000 \
+    webconfig:703:703 \
+    instr-istate:710:700 instr-networkd:711:700 instr-monitord:712:700 \
+    instr-hardware:713:700 instr-faults:714:700 instr-alarms:715:700 \
+    instr-logmanager:716:700 instr-telemetry:717:700 instr-ota:718:700 \
+    instr-backup:719:700 \
+    zion:1000:1000 \
+"
+# "1": every entry has to exist (images with WebConfig and Instrumentation).
+ZION_REQUIRE_ALL_IDS ?= "0"
+
+zion_check_ids () {
+    for entry in ${ZION_FIXED_IDS}; do
+        name=`echo $entry | cut -d: -f1`
+        uid=`echo $entry | cut -d: -f2`
+        gid=`echo $entry | cut -d: -f3`
+        if [ -n "$uid" ]; then
+            kind=user want=$uid:$gid
+            got=`grep "^$name:" ${IMAGE_ROOTFS}/etc/passwd | cut -d: -f3,4`
+        else
+            kind=group want=$gid
+            got=`grep "^$name:" ${IMAGE_ROOTFS}/etc/group | cut -d: -f3`
+        fi
+        if [ -z "$got" ] && [ "${ZION_REQUIRE_ALL_IDS}" != "1" ]; then
+            continue
+        fi
+        if [ "$got" != "$want" ]; then
+            bbfatal "$kind $name has id '$got' and must have $want, or it loses its files on /pst after an update"
+        fi
+    done
+    # A Zion user that is not in the list would get a different id in every image.
+    for name in `grep -E '^(instr|zion|webconfig)' ${IMAGE_ROOTFS}/etc/passwd ${IMAGE_ROOTFS}/etc/group -h | cut -d: -f1 | sort -u`; do
+        case " ${ZION_FIXED_IDS} " in
+            *" $name:"*) ;;
+            *) bbfatal "$name has no fixed id: add it to its recipe and to ZION_FIXED_IDS" ;;
+        esac
+    done
+    # Groups and memberships that Instrumentation declares have to be there from the first boot.
+    conf=${IMAGE_ROOTFS}${sysconfdir}/sysusers.d/instrumentation.conf
+    [ -e $conf ] || return 0
+    for name in `awk '$1 == "g" { print $2 }' $conf`; do
+        grep -q "^$name:" ${IMAGE_ROOTFS}/etc/group || bbfatal "group $name of instrumentation.conf is missing"
+    done
+    for pair in `awk '$1 == "m" { print $2 ":" $3 }' $conf`; do
+        user=`echo $pair | cut -d: -f1`
+        group=`echo $pair | cut -d: -f2`
+        grep -qE "^$group:[^:]*:[^:]*:(.*,)?$user(,.*)?\$" ${IMAGE_ROOTFS}/etc/group || \
+            bbfatal "$user is not in group $group, as instrumentation.conf says"
+    done
+}
+IMAGE_PREPROCESS_COMMAND:append = " zion_check_ids"

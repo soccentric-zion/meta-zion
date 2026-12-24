@@ -5,6 +5,7 @@ LICENSE = "AGPL-3.0-only"
 ZION_VALIDATION_PACKAGES = ""
 # No password login, no sudo, no debug tools (see zion-image.bb).
 ZION_DEVELOPER_IMAGE = "0"
+ZION_REQUIRE_ALL_IDS = "1"
 
 # Checked by zion-healthcheck (see zion-image.bb).
 ZION_HEALTH_UNITS = " \
@@ -25,3 +26,8 @@ IMAGE_INSTALL:append = " \
     webconfigd webconfig-static webconfig-schemas webconfig-manifest \
     instrumentation \
 "
+
+# Groups that other packages own, see sysusers.d/instrumentation.conf.
+EXTRA_USERS_PARAMS:append = "; usermod -a -G gpio,input,dialout instr-hardware; \
+    usermod -a -G systemd-journal instr-logmanager; \
+    usermod -a -G systemd-network instr-networkd"
