@@ -81,10 +81,27 @@ mount_root() {
     mkdir -p "${ROOT}"; mount "${LOOP}p$1" "${ROOT}" || fail "mount slot"
     mkdir -p "${ROOT}"/{usr,etc,dev,sys,proc,run,tmp,boot,pst,home,layer}
     for d in bin sbin lib lib64; do ln -sfn "usr/$d" "${ROOT}/$d"; done
-    for d in usr dev sys layer; do mount --rbind "/$d" "${ROOT}/$d"; done
+    for d in usr sys layer; do mount --rbind "/$d" "${ROOT}/$d"; done
+    # Its own /dev: the scripts under test create links there.
+    mount -t tmpfs tmpfs "${ROOT}/dev"
+    cp -a /dev/{null,zero,full,random,urandom,fd,stdin,stdout,stderr} "${LOOP}" "${LOOP}"p* "${ROOT}/dev/"
     mount -t proc proc "${ROOT}/proc"; mount -t tmpfs tmpfs "${ROOT}/run"
     cp /etc/passwd /etc/group /etc/ld.so.cache "${ROOT}/etc/"
     mount "${LOOP}p1" "${ROOT}/boot"
 }
 in_root() { chroot "${ROOT}" "$@"; }
 umount_root() { umount -R "${ROOT}" || fail "umount slot"; }
+
+# --- slots, as U-Boot and the early boot see them
+FILES=${LAYER}/recipes-swupdate/zion-swupdate-config/files
+log=${WORK}/log
+reboot_slot() {  # what boot.cmd.zion does, then the early boot of Linux
+    [[ -e "${ROOT}/usr/bin" ]] && umount_root
+    mount "${LOOP}p1" /mnt; local n=2; [[ -e /mnt/slot_b ]] && n=3; umount /mnt
+    mount_root "$n"; mount "${LOOP}p4" "${ROOT}/pst"
+    in_root bash "${FILES}/boot-watchdog.sh" > "${log}" 2>&1 || { cat "${log}"; fail "boot-watchdog"; }
+}
+running() { [[ "$(findmnt -n -o SOURCE "${ROOT}")" == *p3 ]] && echo b || echo a; }
+bootfs() { mount -o remount,rw "${ROOT}/boot"; "$@"; mount -o remount,ro "${ROOT}/boot"; }
+mark_confirmed() { sed -i s/confirmed=false/confirmed=true/ "${ROOT}/boot/boot_state"; touch "${ROOT}/boot/boot_ok"; }
+confirm() { bootfs mark_confirmed; }

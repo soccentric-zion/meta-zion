@@ -1,27 +1,17 @@
 #!/bin/bash
 # pre-install.sh, post-install.sh and boot-watchdog.sh through whole updates.
+# test-swupdate.sh does it with the real swupdate.
+# shellcheck disable=SC2154
 . /layer/tests/disk/lib.sh
-FILES=${LAYER}/recipes-swupdate/zion-swupdate-config/files
 ID=0123456789abcdef0123456789abcdef
-log=${WORK}/log
 
-reboot_slot() {  # what boot.cmd.zion does, then the early boot of Linux
-    [[ -e "${ROOT}/usr/bin" ]] && umount_root
-    mount "${LOOP}p1" /mnt; local n=2; [[ -e /mnt/slot_b ]] && n=3; umount /mnt
-    mount_root "$n"; mount "${LOOP}p4" "${ROOT}/pst"
-    in_root bash "${FILES}/boot-watchdog.sh" > "${log}" 2>&1 || { cat "${log}"; fail "boot-watchdog"; }
-}
-running() { [[ "$(findmnt -n -o SOURCE "${ROOT}")" == *p3 ]] && echo b || echo a; }
-pre() { in_root bash /layer/swupdate/pre-install.sh > "${log}" 2>&1; }
-post() { in_root bash /layer/swupdate/post-install.sh > "${log}" 2>&1; }
+pre() { in_root bash /layer/swupdate/pre-install.sh preinst > "${log}" 2>&1; }
+post() { in_root bash /layer/swupdate/post-install.sh postinst > "${log}" 2>&1; }
 write_images() {  # what swupdate does with the images
     dd if="${WORK}/new.ext4" of="$(readlink "${ROOT}/dev/swupdate-inactive")" bs=1M conv=notrunc 2>/dev/null
     in_root sh -c "echo '$1' > /run/swupdate-boot/Image && echo '$1' > /run/swupdate-boot/system.dtb"
 }
 update() { pre || { cat "${log}"; fail "pre-install"; }; write_images "$1"; post || { cat "${log}"; fail "post-install"; }; }
-bootfs() { mount -o remount,rw "${ROOT}/boot"; "$@"; mount -o remount,ro "${ROOT}/boot"; }
-mark_confirmed() { sed -i s/confirmed=false/confirmed=true/ "${ROOT}/boot/boot_state"; touch "${ROOT}/boot/boot_ok"; }
-confirm() { bootfs mark_confirmed; }
 
 # an image like the one in a .swu: smaller than the slot, no label
 mkdir -p "${WORK}/src/etc"; : > "${WORK}/src/etc/machine-id"; echo "zion kv260-1.0" > "${WORK}/src/etc/hwrevision"

@@ -3,6 +3,11 @@ software =
     version = "@@VERSION@@";
     hardware-compatibility = [ "@@HWREV@@" ];
     signing = "RSA";
+    /* SWUpdate would note the state of the update in the U-Boot environment, and
+       report a good update as failed when that was never saved. The slots are
+       switched by markers in /boot (see README.md), nobody reads that state. */
+    bootloader_transaction_marker = false;
+    bootloader_state_marker = false;
 
 /*
  * Zynq UltraScale+ Kria (KV260 / KR260) — A/B rootfs OTA update

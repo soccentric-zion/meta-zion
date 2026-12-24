@@ -26,7 +26,7 @@ clean:
 help:
 	@echo "meta-zion — available targets:"
 	@echo "  make build   Print a no-op build message"
-	@echo "  make test    Check the scripts of the layer"
+	@echo "  make test    Check the scripts of the layer (updates need Docker, privileged)"
 	@echo "  make test-disk  Test the disk and update scripts (Docker, privileged)"
 	@echo "  make clean   Print a no-op clean message"
 	@echo "  make help    Show this help"

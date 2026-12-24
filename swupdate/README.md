@@ -82,12 +82,18 @@ machine ID, the SSH host keys and `/home` stay.
 
 ## Update, step by step
 
-1. `pre-install.sh` checks the layout, refuses during a trial, and points
-   `/dev/swupdate-inactive` and `/run/swupdate-boot` at the inactive slot.
+SWUpdate calls both scripts in every phase (`preinst`, `postinst`, `postfailure`)
+with the phase as first argument; each acts only in its own.
+
+1. `pre-install.sh` (`preinst`) checks the layout, refuses during a trial, makes
+   the running slot the default, invalidates the old content of the inactive slot
+   and points `/dev/swupdate-inactive` and `/run/swupdate-boot` at it.
 2. SWUpdate writes the root filesystem, kernel and device tree there. The running
    slot is not touched.
-3. `post-install.sh` checks and labels the new root filesystem, grows it to the
+3. `post-install.sh` (`postinst`) checks and labels the new root filesystem, grows it to the
    slot, copies the machine ID, arms the rollback, and switches the slot last.
+   If any step fails, `pre-install.sh` (`postfailure`) makes the running slot the
+   default again.
 4. After the reboot the slot is on trial. `zion-ota-agent` confirms it once
    `/run/zion/health` has been `PASS` for 60 s.
 

@@ -9,18 +9,36 @@
 #     selects the slot, changes last: a power cut before that point boots the old
 #     slot, and boot-watchdog then clears the leftovers.
 
+# SWUpdate calls every script in every phase, with the phase as $1. This one acts
+# only in postinst, after all images were written. When it fails, pre-install.sh
+# undoes everything in postfailure.
+
 set -euo pipefail
 
+fail() { echo "[swupdate post-install] ERROR: $*" >&2; exit 1; }
+
+case "${1:-}" in
+    postinst) ;;
+    preinst|postfailure) exit 0 ;;
+    *) fail "unknown phase '${1:-}'" ;;
+esac
+
+[[ -s /run/swupdate-target-slot && -s /run/swupdate-target-dev ]] || fail "pre-install.sh did not run"
 TARGET_SLOT=$(cat /run/swupdate-target-slot)
 TARGET_DEV=$(cat /run/swupdate-target-dev)
 
 echo "[swupdate post-install] activating slot ${TARGET_SLOT} (${TARGET_DEV})"
 
+# pre-install.sh removed all of this, so what is here now is new. e2fsck alone
+# would not do: it can bring an old filesystem back from a backup superblock.
+[[ "$(blkid -p -s TYPE -o value "${TARGET_DEV}" || true)" == ext4 ]] || fail "no new root filesystem in ${TARGET_DEV}"
+for f in Image system.dtb; do
+    [[ -s "/run/swupdate-boot/${f}" ]] || fail "no new ${f}"
+done
+
+# A freshly written image has nothing to repair.
 rc=0; e2fsck -f -y "${TARGET_DEV}" || rc=$?
-if [[ ${rc} -gt 1 ]]; then
-    echo "[swupdate post-install] ERROR: the new root filesystem is damaged (e2fsck ${rc})" >&2
-    exit 1
-fi
+[[ ${rc} -eq 0 ]] || fail "the new root filesystem is damaged (e2fsck ${rc})"
 resize2fs "${TARGET_DEV}"
 # The image carries no label; the OTA agent finds the slots by theirs.
 e2label "${TARGET_DEV}" "rootfs-${TARGET_SLOT}"
@@ -28,14 +46,13 @@ e2label "${TARGET_DEV}" "rootfs-${TARGET_SLOT}"
 MNT=$(mktemp -d /run/swupdate-slot.XXXXXX)
 trap 'umount "${MNT}" 2>/dev/null || true; rmdir "${MNT}" 2>/dev/null || true' EXIT
 mount "${TARGET_DEV}" "${MNT}"
-if ! cmp -s /etc/hwrevision "${MNT}/etc/hwrevision"; then
-    echo "[swupdate post-install] ERROR: the package is for another board ($(cat "${MNT}/etc/hwrevision" || true))" >&2
-    exit 1
-fi
-grep -Eq '^[0-9a-f]{32}$' /pst/machine-id
+cmp -s /etc/hwrevision "${MNT}/etc/hwrevision" \
+    || fail "the package is for another board ($(cat "${MNT}/etc/hwrevision" || true))"
+grep -Eq '^[0-9a-f]{32}$' /pst/machine-id || fail "no machine-id in /pst"
 rm -f "${MNT}/etc/machine-id"
 install -m 0444 /pst/machine-id "${MNT}/etc/machine-id"
 umount "${MNT}"
+sync "${TARGET_DEV}"
 
 # Best-effort U-Boot env update (needs /etc/fw_env.config matching the
 # U-Boot env storage; slot switching itself does NOT depend on it)
@@ -49,6 +66,7 @@ else
 fi
 
 mount -o remount,rw /boot
+sync -f /boot       # kernel and device tree, before anything points at them
 
 # A confirmation of the running slot must not count for the new one.
 rm -f /boot/boot_ok
@@ -73,5 +91,6 @@ mount -o remount,ro /boot
 
 echo "[swupdate post-install] slot ${TARGET_SLOT} boots next (3 tries, then rollback)"
 
-rm -f /dev/swupdate-inactive /run/swupdate-boot \
-      /run/swupdate-target-slot /run/swupdate-target-dev
+# The two /run/swupdate-target-* files stay until the next update: they tell
+# postfailure that there is something to undo.
+rm -f /dev/swupdate-inactive /run/swupdate-boot

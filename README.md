@@ -37,7 +37,7 @@ swupdate/                    sw-description + pre/post-install scripts packaged
                              into every .swu by the Zion-OS `make swu` target
 wic/sdimage-zynqmp.wks       GPT A/B card layout: p1 boot, p2 rootfs-a,
                              p3 rootfs-b, p4 pst (/pst), p5 home (grows)
-tests/                       make test (shell only), make test-disk (Docker)
+tests/                       make test (updates need Docker), make test-disk (Docker)
 ```
 
 ## Images
