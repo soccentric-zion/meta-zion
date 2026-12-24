@@ -38,12 +38,16 @@ setenv bootpart "${devtype} ${devnum}:${distro_bootpart}"
 # --- firmware-level rollback state machine ----------------------------------
 if test -e ${bootpart} /boot_ok; then
     # Previous boot confirmed healthy: consume the handshake, clear the
-    # pending-OTA marker and reset the rollback counter.
-    fatrm ${bootpart} /boot_ok
-    fatrm ${bootpart} /upgrade_pending
+    # pending-OTA marker and reset the rollback counter. boot_ok goes last:
+    # after a power cut at any point this simply runs again, and a confirmed
+    # slot is never counted as a trial.
+    if test -e ${bootpart} /upgrade_pending; then
+        fatrm ${bootpart} /upgrade_pending
+    fi
     setenv upgrade_available 0
     setenv bootcount 0
     saveenv
+    fatrm ${bootpart} /boot_ok
 fi
 
 if test -e ${bootpart} /upgrade_pending; then
