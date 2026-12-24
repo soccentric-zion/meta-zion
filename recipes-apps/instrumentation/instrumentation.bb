@@ -7,7 +7,11 @@ HOMEPAGE = "https://github.com/soccentric-zion/Zion-Instrumentation"
 LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
-SRC_URI = "git://github.com/soccentric-zion/Zion-Instrumentation.git;protocol=https;branch=master"
+SRC_URI = " \
+    git://github.com/soccentric-zion/Zion-Instrumentation.git;protocol=https;branch=master \
+    file://hostapd@.service \
+    file://wpa_supplicant-zion.conf \
+"
 # Follows the tip of master, like every Zion component in this layer.
 require conf/zion-revisions.inc
 SRCREV = "${ZION_SRCREV_instrumentation}"
@@ -125,6 +129,11 @@ do_install() {
 
     install -d ${D}${systemd_unitdir}/system
     install -m 0644 ${S}/system/systemd/*.service ${D}${systemd_unitdir}/system/
+    # Wi-Fi units that read what networkd writes to /run/zion-net.
+    install -m 0644 ${WORKDIR}/hostapd@.service ${D}${systemd_unitdir}/system/
+    install -d ${D}${systemd_unitdir}/system/wpa_supplicant@.service.d
+    install -m 0644 ${WORKDIR}/wpa_supplicant-zion.conf \
+                    ${D}${systemd_unitdir}/system/wpa_supplicant@.service.d/zion.conf
     # Clears /pst at the boot after a factory reset (instr-factory-reset.service).
     install -d ${D}${libexecdir}
     install -m 0755 ${S}/system/libexec/instr-factory-reset ${D}${libexecdir}/
@@ -201,7 +210,7 @@ SYSTEMD_AUTO_ENABLE = "enable"
 COMPATIBLE_MACHINE = "^k26-smk$"
 INSTR_BOARD = "zynq-ultrascale"
 
-FILES:${PN} += "${nonarch_libdir}/tmpfiles.d ${datadir}/instrumentation ${datadir}/polkit-1"
+FILES:${PN} += "${systemd_unitdir}/system ${nonarch_libdir}/tmpfiles.d ${datadir}/instrumentation ${datadir}/polkit-1"
 
 # ---- application SDK (-dev) (Task.md E-03) ----
 #

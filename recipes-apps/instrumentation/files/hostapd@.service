@@ -1,0 +1,18 @@
+# Access point on one interface. instr-networkd writes the configuration and
+# starts and stops this unit.
+[Unit]
+Description=Wi-Fi access point on %I
+Requires=sys-subsystem-net-devices-%i.device
+After=sys-subsystem-net-devices-%i.device
+Before=network.target
+
+[Service]
+ExecStart=/usr/sbin/hostapd /run/zion-net/hostapd-%I.conf
+Restart=on-failure
+RestartSec=5
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+# The configuration belongs to instr-networkd and is 0600.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_OVERRIDE
