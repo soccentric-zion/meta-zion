@@ -53,8 +53,14 @@ wic/sdimage-zynqmp.wks       4-partition A/B SD card layout:
 `zion-image` is the shared base (also used by the domain variants).
 
 All Yocto recipes for the Zion components live in this layer. Component
-repositories carry no layers of their own. Every Zion component recipe follows
-the tip of its repository's `master` (`SRCREV = "${AUTOREV}"`).
+repositories carry no layers of their own.
+
+Development builds follow the tip of every component's `master`. For a release:
+
+1. Run `scripts/pin-release-revisions.sh`. It writes the current commits to
+   `conf/zion-release-revisions.inc`; commit that file.
+2. Build with `ZION_RELEASE = "1"` in the build configuration. The recipes
+   then use those commits, and the build stops if one is not a fixed commit.
 
 ## A/B OTA flow
 

@@ -8,7 +8,8 @@ LICENSE = "AGPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-APU.git;protocol=https;branch=master"
-SRCREV = "${AUTOREV}"
+require conf/zion-revisions.inc
+SRCREV = "${ZION_SRCREV_apu}"
 
 PV = "0.1.0+git${SRCPV}"
 # zion's pinned poky has no UNPACKDIR (older walnascar), so S stays under WORKDIR.

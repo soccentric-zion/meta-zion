@@ -10,7 +10,8 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c5
 SRC_URI = " \
     git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master \
 "
-SRCREV = "${AUTOREV}"
+require conf/zion-revisions.inc
+SRCREV = "${ZION_SRCREV_hal}"
 
 PV = "1.0+git${SRCPV}"
 # zion's pinned poky has no UNPACKDIR (older walnascar), so S stays under WORKDIR.

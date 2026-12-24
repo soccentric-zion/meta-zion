@@ -10,9 +10,10 @@ SRC_URI = " \
     git://github.com/soccentric-zion/Zion-Client.git;protocol=https;branch=master;name=client;destsuffix=Zion-Client \
     git://github.com/soccentric-zion/Zion-HAL.git;protocol=https;branch=master;name=hal;destsuffix=Zion-HAL \
 "
-SRCREV_client = "${AUTOREV}"
-# Client and HAL both follow master; the Client's protos must match the HAL's.
-SRCREV_hal = "${AUTOREV}"
+require conf/zion-revisions.inc
+SRCREV_client = "${ZION_SRCREV_client}"
+# The Client's protos must match the HAL's.
+SRCREV_hal = "${ZION_SRCREV_hal}"
 SRCREV_FORMAT = "client_hal"
 
 PV = "0.1.0+git${SRCPV}"

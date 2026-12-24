@@ -9,7 +9,8 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=73f1eb20517c55bf9493b7dd6e480788"
 
 SRC_URI = "git://github.com/soccentric-zion/Zion-Instrumentation.git;protocol=https;branch=master"
 # Follows the tip of master, like every Zion component in this layer.
-SRCREV = "${AUTOREV}"
+require conf/zion-revisions.inc
+SRCREV = "${ZION_SRCREV_instrumentation}"
 # One version for the whole suite (REQ §2). This used to read PV from
 # S/VERSION via a python expression: PV -> S -> WORKDIR -> PV (WORKDIR's own
 # definition in bitbake.conf embeds PV), an unconditional circular

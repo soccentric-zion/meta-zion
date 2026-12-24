@@ -11,7 +11,8 @@ SRC_URI = " \
     git://github.com/soccentric-zion/Zion-OTA-Agent.git;protocol=https;branch=master \
     file://zion-ota-agent.tmpfiles \
 "
-SRCREV = "${AUTOREV}"
+require conf/zion-revisions.inc
+SRCREV = "${ZION_SRCREV_ota_agent}"
 PV = "0.1.0+git${SRCPV}"
 S = "${WORKDIR}/git"
 
