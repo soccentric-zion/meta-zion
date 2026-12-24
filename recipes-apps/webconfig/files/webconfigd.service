@@ -35,7 +35,8 @@ ProtectKernelModules=true
 ProtectKernelLogs=true
 ProtectControlGroups=true
 # Network: the daemon must listen, so we cannot use PrivateNetwork.
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# AF_NETLINK: getifaddrs, for the device addresses in the certificate.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 # Restrict syscalls to a sane set; deny ptrace/process meddling.
 RestrictSUIDSGID=true
 LockPersonality=true

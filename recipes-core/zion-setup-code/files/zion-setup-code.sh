@@ -5,6 +5,9 @@
 # consoles until webconfigd deletes it (the first administrator exists). It is
 # never written to stdout, stderr or the journal.
 #
+# webconfigd knows whether an administrator exists, so it is the one that
+# replaces a damaged file. Until then the console shows no code.
+#
 # Runs as user webconfig. zion-setup-code.path runs it again whenever the code
 # file appears, changes or disappears.
 set -eu
@@ -30,35 +33,50 @@ write_file() {
 
 if [ ! -e "$CODE_FILE" ] && [ ! -e "$MARKER" ]; then
     # tr drops every byte outside the alphabet, so all symbols are equally likely.
-    code=$(LC_ALL=C tr -dc "$ALPHABET" < /dev/urandom | head -c $LENGTH)
+    code=$(LC_ALL=C tr -dc "$ALPHABET" < /dev/urandom 2>/dev/null | head -c $LENGTH)
     [ ${#code} -eq $LENGTH ] || { echo "cannot read random data" >&2; exit 1; }
     printf '%s\n' "$code" | write_file "$CODE_FILE"
     echo "Setup code created"
 fi
 
-code=
-if [ -r "$CODE_FILE" ]; then
-    # Written after the code: a power cut in between only shows the code again.
-    [ -e "$MARKER" ] || : | write_file "$MARKER"
-    # The code may have been used and deleted in the meantime.
-    code=$(cat "$CODE_FILE" 2>/dev/null) || code=
-    # agetty expands backslashes in this text, so print plain codes only.
-    case $code in
-        *[!A-Z0-9]*)
-            : > "$ISSUE_FILE"
-            echo "The setup code file holds unexpected characters" >&2
-            exit 1
-            ;;
-    esac
-fi
+# Prints the code, or nothing when the file is missing, empty or damaged. The
+# same rule as in webconfigd (setup_code.cpp), so the console never shows a code
+# that the web page refuses. It also keeps out backslashes, which agetty expands.
+read_code() {
+    [ -r "$CODE_FILE" ] || return 0
+    # The code may be used and deleted at any moment.
+    LC_ALL=C awk 'NR == 1 { sub(/^[ \t\r]+/, ""); sub(/[ \t\r]+$/, ""); code = $0; next }
+        /[^ \t\r]/ { code = "" ; exit }
+        END { if (length(code) >= '$LENGTH' && code !~ /[^A-Z0-9]/) print code }' \
+        "$CODE_FILE" 2>/dev/null || return 0
+}
 
-if [ -n "$code" ]; then
-    cat > "$ISSUE_FILE" <<END
+show() {
+    if [ -n "$1" ]; then
+        cat > "$ISSUE_FILE" <<END
 This device has no administrator yet.
   Web page:   https port 8443, address \\4
-  Setup code: $code
+  Setup code: $1
 
 END
-else
-    : > "$ISSUE_FILE"
+    else
+        : > "$ISSUE_FILE"
+    fi
+}
+
+# Written after the code: a power cut in between only shows the code again.
+[ ! -e "$CODE_FILE" ] || [ -e "$MARKER" ] || : | write_file "$MARKER"
+
+# The path unit does not see a change made while this script runs, so look
+# again until the console text and the file agree.
+code=$(read_code)
+while :; do
+    show "$code"
+    now=$(read_code)
+    [ "$now" != "$code" ] || break
+    code=$now
+done
+
+if [ -z "$code" ] && [ -e "$CODE_FILE" ]; then
+    echo "The setup code file is damaged; webconfigd replaces it if no administrator exists" >&2
 fi

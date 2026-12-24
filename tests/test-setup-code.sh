@@ -30,10 +30,16 @@ rm "$tmp/setup-code"; run || fail "run after use failed"
 echo ABCDEFGH23 > "$tmp/setup-code"; run
 grep -q ABCDEFGH23 "$tmp/issue" || fail "a renewed code is not shown"
 
-# Nothing but a plain code reaches the console.
-printf '\\d\033[2J' > "$tmp/setup-code"
-run && fail "unexpected characters were accepted"
-grep -q 'ABCDEFGH23\|\\d' "$tmp/issue" && fail "a wrong text stayed on the console"
+# A damaged or empty file is left for webconfigd: no error, nothing shown.
+for bad in '\\d\033[2J' '' 'ABCDEFGH2' 'abcdefgh23' 'ABCDEFGH23\nX' 'ABCDE FGH23' 'ABCDEFGH23\\4'; do
+    printf "$bad" > "$tmp/setup-code"; cp "$tmp/setup-code" "$tmp/before"
+    run || fail "'$bad': the script failed"
+    [ ! -s "$tmp/issue" ] || fail "'$bad' reached the console"
+    cmp -s "$tmp/setup-code" "$tmp/before" || fail "'$bad' was replaced"
+done
+echo KLMNPQRS45 > "$tmp/setup-code"; run
+grep -q 'Setup code: KLMNPQRS45$' "$tmp/issue" || fail "the replaced code is not shown"
+! grep -q 'ABCDEFGH23\|KLMNPQRS45' "$tmp/log" || fail "a code was logged"
 
 grep -q "$code" "$tmp/log" && fail "the code was logged"
 

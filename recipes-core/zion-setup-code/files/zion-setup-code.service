@@ -5,6 +5,8 @@ After=systemd-tmpfiles-setup.service
 # The code is on the console before the first login prompt.
 Before=getty-pre.target webconfigd.service
 Wants=getty-pre.target
+# A start limit would also stop zion-setup-code.path, for good.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
