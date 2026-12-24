@@ -1,14 +1,15 @@
 # webconfigd.service — hardened, non-root (spec §4.8).
 #
-# Listens on :80 (redirect to HTTPS) and :8443 (TLS). The UI port is always reachable regardless of the
-# service-based firewall (the firewall applier never blocks it).
+# Listens on :80 (redirect to HTTPS) and :8443 (TLS). It changes nothing on the
+# device itself: settings, services, updates and resets go through istate
+# (/run/instrumentation/configuration.sock, group instr-config).
 
 [Unit]
 Description=SOCCENTRIC on-device WebConfig daemon
-After=network.target systemd-networkd.service instr-istate.service
+Wants=network.target instr-istate.service
+After=network.target instr-istate.service
 # Settings, accounts and certificates are on the persistent partition.
 RequiresMountsFor=/pst/webconfig
-Wants=network.target
 
 [Service]
 Type=simple
@@ -16,38 +17,47 @@ User=webconfig
 Group=webconfig
 EnvironmentFile=/etc/default/webconfigd
 ExecStart=/usr/bin/webconfigd
+UMask=0077
 
 # --- Hardening (spec §4.8) ---------------------------------------------------
-# Read-only root + /usr; the daemon may only write its data partition.
+# The file system is read-only except for its data directory.
 ProtectSystem=strict
 ProtectHome=true
+PrivateTmp=true
 ReadWritePaths=/pst/webconfig
-# No new privileges; no executing setuid binaries.
 NoNewPrivileges=true
-# Drop all capabilities except the ones genuinely needed (only binding
-# port 80; privileged actions go through D-Bus/polkit).
+# Only for port 80.
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 AmbientCapabilities=CAP_NET_BIND_SERVICE
-# Filesystem namespacing: deny device access and kernel modules.
 PrivateDevices=true
+ProtectClock=true
+ProtectHostname=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectKernelLogs=true
 ProtectControlGroups=true
-# Network: the daemon must listen, so we cannot use PrivateNetwork.
-# AF_NETLINK: getifaddrs, for the device addresses in the certificate.
+# Other users' processes are hidden. The monitoring page reads /proc/meminfo
+# and the like, so ProcSubset=pid is not possible.
+ProtectProc=invisible
+# AF_UNIX: istate. AF_NETLINK: getifaddrs, for the device addresses in the
+# certificate.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
-# Restrict syscalls to a sane set; deny ptrace/process meddling.
+RestrictNamespaces=true
+RestrictRealtime=true
 RestrictSUIDSGID=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
-RestrictRealtime=true
-RestrictNamespaces=true
-# Ceiling against a leak. Measured on x86-64: 18 MB with 100 open pages, plus
-# 19 MB while a password is hashed; the rest is room for the gRPC client of
-# istate. A 450 MB upload stays inside it, as file cache is reclaimed first.
+RemoveIPC=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# ping (connection test) drops its privileges first and stops when it cannot.
+SystemCallFilter=capset setuid
+SystemCallErrorNumber=EPERM
+
+# Ceiling against a leak. Measured on x86-64: 54 MB peak resident, 38 MB counted
+# by the kernel for the service. To be checked on a board.
 MemoryMax=96M
-# Restart policy.
 Restart=on-failure
 RestartSec=5
 
