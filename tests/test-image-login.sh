@@ -10,17 +10,28 @@ fail() { echo "  $*"; exit 1; }
 functions() {
     hash=$(sed -n "s/^ZION_SHADOW_HASH = '\(.*\)'/\1/p" $IMAGE)
     lastchg=$(sed -n 's/^ZION_LASTCHG = "\(.*\)"/\1/p' $IMAGE)
-    for f in zion_user_password zion_developer_login zion_service_policy; do
+    units=$(sed -n '/^ZION_DISABLED_UNITS = /,/^"/p' $IMAGE | sed -e '1d' -e '$d' -e 's/\\\\$//' | tr -s ' \n' ' ')
+    echo 'bbfatal() { echo "$*" >&2; exit 1; }'
+    for f in zion_user_password zion_developer_login zion_service_policy zion_check_services; do
         sed -n "/^$f () {/,/^}/p" $IMAGE
-    done | sed -e "s|\${IMAGE_ROOTFS}|$2|g" -e "s|\${ZION_DEVELOPER_IMAGE}|$1|g" \
+    done | sed -e "s|\${ZION_DISABLED_UNITS}|$units|g" -e "s|\${IMAGE_ROOTFS}|$2|g" -e "s|\${ZION_DEVELOPER_IMAGE}|$1|g" \
         -e "s|\${ZION_SHADOW_HASH}|$hash|g" -e "s|\${ZION_LASTCHG}|$lastchg|g" \
-        -e 's|${nonarch_libdir}|/usr/lib|g' -e 's|${sysconfdir}|/etc|g'
-    echo 'zion_user_password; zion_developer_login; zion_service_policy'
+        -e 's|${nonarch_libdir}|/usr/lib|g' -e 's|${sysconfdir}|/etc|g' -e 's|${datadir}|/usr/share|g'
+    echo 'zion_user_password; zion_developer_login; zion_service_policy; zion_check_services'
 }
 
 for dev in 0 1; do
-    r=$tmp/$dev
-    mkdir -p "$r/etc/ssh/sshd_config.d"
+    r=$tmp/1.0-r$dev    # work directories have dots in their names
+    sys=$r/etc/systemd/system lib=$r/usr/lib/systemd/system
+    mkdir -p "$r/etc/ssh/sshd_config.d" "$sys/sockets.target.wants" "$sys/multi-user.target.wants" \
+        "$lib" "$r/usr/share/instrumentation/defaults/networkd"
+    # What the package scripts leave behind.
+    for u in sshd.socket rpcbind.socket; do
+        touch "$lib/$u"; ln -s "/usr/lib/systemd/system/$u" "$sys/sockets.target.wants/$u"
+    done
+    ln -s /usr/lib/systemd/system/iptables.service "$sys/multi-user.target.wants/"
+    printf 'ssh:\n  enabled: false\nfirewall:\n  enabled: true\n  rules: []\n  masquerade: []\n' \
+        > "$r/usr/share/instrumentation/defaults/networkd/config.yaml"
     echo 'zion:x:1000:1000::/home/zion:/bin/bash' > "$r/etc/passwd"
     printf 'root::15069:0:99999:7:::\nzion:!:15069:0:99999:7:::\n' > "$r/etc/shadow"
     functions $dev "$r" > "$tmp/run.sh"
@@ -28,20 +39,42 @@ for dev in 0 1; do
     grep -q '^root:\*:' "$r/etc/shadow" || fail "root is not locked (developer=$dev)"
 done
 
-p=$tmp/0 d=$tmp/1
+p=$tmp/1.0-r0 d=$tmp/1.0-r1
 preset=usr/lib/systemd/system-preset/10-zion-policy.preset
 grep -q '^zion:\*:20000:' $p/etc/shadow || fail "production: zion has a password"
 [ ! -e $p/etc/sudoers.d ] || fail "production: sudo rule present"
 [ -z "$(ls $p/etc/ssh/sshd_config.d)" ] || fail "production: SSH password login"
-grep -qx 'disable sshd.socket' $p/$preset || fail "production: SSH is on"
+fw=usr/share/instrumentation/defaults/networkd/config.yaml
+grep -q '^  rules: \[\]$' $p/$fw || fail "production: firewall defaults changed"
 
 want=$(python3 -c 'print(open("'$IMAGE'").read().split("ZION_SHADOW_HASH = \x27")[1].split("\x27")[0])')
 grep -qF "zion:$want:20000:" $d/etc/shadow || fail "developer: password not set"
 grep -q '^%sudo ' $d/etc/sudoers.d/10-zion-sudo || fail "developer: no sudo"
 grep -qx 'PasswordAuthentication yes' $d/etc/ssh/sshd_config.d/10-developer-login.conf || fail "developer: no SSH password"
-! grep -q sshd $d/$preset || fail "developer: SSH is off"
+python3 - $d/$fw <<'END' || fail "developer: SSH is not in the firewall defaults"
+import sys, yaml
+c = yaml.safe_load(open(sys.argv[1]))
+assert c["firewall"]["rules"] == [{"action": "allow", "protocol": "tcp", "ports": "22"}] and c["firewall"]["masquerade"] == []
+END
 
-for u in iptables.service ip6tables.service rpcbind.socket nfs-server.service; do
-    grep -qx "disable $u" $p/$preset || fail "$u is not disabled"
+for r in $p $d; do
+    for u in sshd.socket iptables.service ip6tables.service rpcbind.socket nfs-server.service; do
+        grep -qx "disable $u" $r/$preset || fail "$u is not disabled"
+        [ ! -L $r/etc/systemd/system/sockets.target.wants/$u ] && [ ! -L $r/etc/systemd/system/multi-user.target.wants/$u ] ||
+            fail "$u is still linked"
+    done
 done
+
+# The build stops when something enables SSH after all.
+check() { functions 0 $p | sed '$d' > "$tmp/run.sh"; echo zion_check_services >> "$tmp/run.sh"; sh -eu "$tmp/run.sh" > "$tmp/out" 2>&1; }
+check || fail "a good production image is refused: $(cat "$tmp/out")"
+ln -s /usr/lib/systemd/system/sshd.socket $p/etc/systemd/system/sockets.target.wants/
+check && fail "an enabled sshd.socket was accepted"
+rm $p/etc/systemd/system/sockets.target.wants/sshd.socket
+mkdir $p/usr/lib/systemd/system/multi-user.target.wants
+ln -s ../sshd.service $p/usr/lib/systemd/system/multi-user.target.wants/
+check && fail "an enabled sshd.service was accepted"
+rm $p/usr/lib/systemd/system/multi-user.target.wants/sshd.service
+touch $p/usr/lib/systemd/system/zion-developer-ssh.socket
+check && fail "developer SSH was accepted in production"
 exit 0

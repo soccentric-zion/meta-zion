@@ -1,0 +1,9 @@
+[Unit]
+Description=SSH connection to a developer image
+After=sshdgenkeys.service
+
+[Service]
+ExecStartPre=/bin/mkdir -p /run/sshd
+ExecStart=-/usr/sbin/sshd -i
+StandardInput=socket
+KillMode=process

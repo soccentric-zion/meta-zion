@@ -116,7 +116,7 @@ IMAGE_INSTALL:append = " systemd-analyze"
 # Developer images only: debugging, profiling, tests and board validation
 ZION_DEVELOPER_PACKAGES = " \
     gdbserver perf trace-cmd valgrind strace \
-    devmem2 iperf3 bluez5-dev sudo \
+    devmem2 iperf3 bluez5-dev sudo zion-developer-ssh \
 "
 IMAGE_INSTALL:append = " ${@d.getVar('ZION_DEVELOPER_PACKAGES') if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else ''}"
 IMAGE_FEATURES += "${@'tools-debug ptest-pkgs' if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else ''}"
@@ -197,30 +197,62 @@ zion_developer_login () {
     echo '%sudo ALL=(ALL:ALL) ALL' > ${IMAGE_ROOTFS}/etc/sudoers.d/10-zion-sudo
     chmod 0440 ${IMAGE_ROOTFS}/etc/sudoers.d/10-zion-sudo
     echo 'PasswordAuthentication yes' > ${IMAGE_ROOTFS}/etc/ssh/sshd_config.d/10-developer-login.conf
+    # Settings of a fresh device: the firewall lets zion-developer-ssh.socket through.
+    c=${IMAGE_ROOTFS}${datadir}/instrumentation/defaults/networkd/config.yaml
+    if [ -e $c ]; then
+        sed -i 's/^  rules: \[\]$/  rules:\n    - {action: allow, protocol: tcp, ports: "22"}/' $c
+        grep -q 'ports: "22"' $c || bbfatal "networkd's default settings have no empty rule list any more"
+    fi
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_developer_login"
 
-# Service policy. Done as a preset file because image.bbclass runs "systemctl preset-all" after
-# rootfs postprocessing, which would undo hand-made symlinks. Presets are first-match, so 10-* wins
-# over the packages' own 98-*.preset files.
+# Service policy. A unit is kept off in two steps: image.bbclass runs "systemctl preset-all" after
+# rootfs postprocessing, and the first boot does it again, so a preset file says "disable" (first
+# match wins, 10-* comes before the packages' own 98-*.preset). Both runs only ever enable units,
+# so the links that package scripts have already made are removed here.
 #   - rpcbind and the NFS server arrive with packagegroup-core-full-cmdline (developer images);
 #     nothing needs them
 #   - iptables' units load an empty legacy ruleset next to the nftables rules of instr-networkd
-#   - production: SSH is off until it is enabled in the device settings
+#   - sshd.socket is started by instr-networkd when SSH is enabled in the device settings;
+#     developer images have zion-developer-ssh.socket
 # /dev/watchdog belongs to systemd (RuntimeWatchdogSec, see recipes-core/systemd).
+ZION_DISABLED_UNITS = " \
+    rpcbind.service rpcbind.socket nfs-server.service nfs-mountd.service nfs-statd.service \
+    iptables.service ip6tables.service \
+    sshd.socket sshd.service \
+"
+
 zion_service_policy () {
     install -d ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system-preset ${IMAGE_ROOTFS}${sysconfdir}/systemd/system
-    printf 'disable %s\n' rpcbind.service rpcbind.socket \
-        nfs-server.service nfs-mountd.service nfs-statd.service \
-        iptables.service ip6tables.service \
+    printf 'disable %s\n' ${ZION_DISABLED_UNITS} \
         > ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system-preset/10-zion-policy.preset
-    if [ "${ZION_DEVELOPER_IMAGE}" != "1" ]; then
-        echo 'disable sshd.socket' \
-            >> ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system-preset/10-zion-policy.preset
-    fi
+    for u in ${ZION_DISABLED_UNITS}; do
+        rm -f ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/*.wants/$u \
+              ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/*.requires/$u
+    done
     for u in rpcbind.service rpcbind.socket; do
-        rm -f ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/*.wants/$u
         ln -sf /dev/null ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/$u
     done
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_service_policy"
+
+# Runs after preset-all and stops the build when a unit is on that must be off.
+zion_check_services () {
+    units="${ZION_DISABLED_UNITS}"
+    if [ "${ZION_DEVELOPER_IMAGE}" != "1" ]; then
+        units="$units zion-developer-ssh.socket ssh.socket ssh.service"
+        if [ -e ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system/zion-developer-ssh.socket ]; then
+            bbfatal "zion-developer-ssh is installed in a production image"
+        fi
+    fi
+    for u in $units; do
+        for d in ${IMAGE_ROOTFS}${sysconfdir}/systemd/system ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system; do
+            for l in $d/*.wants/$u $d/*.requires/$u $d/*.upholds/$u; do
+                if [ -e $l ] || [ -L $l ]; then
+                    bbfatal "$u is enabled in this image and must not be: $l"
+                fi
+            done
+        done
+    done
+}
+IMAGE_PREPROCESS_COMMAND:append = " zion_check_services"

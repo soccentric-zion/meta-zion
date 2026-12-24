@@ -5,8 +5,8 @@
 # first and wins over later defaults): no root login, keys only, keys and
 # port from the device settings. See 50-zion.conf.
 #
-# The images decide whether sshd.socket is enabled (zion-image.bb): off in
-# production until it is switched on in the device settings.
+# sshd.socket is off in every image; instr-networkd starts it when SSH is enabled
+# in the device settings (zion-image.bb).
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 

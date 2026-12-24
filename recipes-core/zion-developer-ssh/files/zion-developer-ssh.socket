@@ -1,0 +1,15 @@
+# SSH that is always on in developer images. instr-networkd stops sshd.socket
+# unless SSH is enabled in the device settings, which takes a key. When it
+# starts sshd.socket, that one takes over the port.
+[Unit]
+Description=SSH for developer images
+Conflicts=sshd.socket
+Before=sshd.socket
+Wants=sshdgenkeys.service
+
+[Socket]
+ListenStream=22
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

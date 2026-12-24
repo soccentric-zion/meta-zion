@@ -93,6 +93,12 @@ config survives device-tree partition renumbering.
 root is locked everywhere. The switch is `ZION_DEVELOPER_IMAGE` in
 `recipes-core/images/zion-image.bb`. Never ship a developer image.
 
+`sshd.socket` is off in every image. `instr-networkd` starts it on each boot
+while SSH is enabled in the settings on `/pst`. Developer images have
+`zion-developer-ssh.socket` instead, with port 22 open in the default firewall
+rules. The image build stops when a unit in `ZION_DISABLED_UNITS` is enabled,
+or when developer SSH is in a production image.
+
 The SSH policy is in `recipes-connectivity/openssh/`. Keys come from
 `/run/zion-net/authorized_keys/<user>`, which `instr-networkd` writes. The
 first administrator of the web page needs the setup code that the serial
