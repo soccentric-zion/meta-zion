@@ -2,9 +2,10 @@
 #
 # This repository does not use Make to build anything. The build and clean
 # targets are deliberate no-ops so automation can run the same commands in
-# every repository without special-casing this one.
+# every repository without special-casing this one. `make test` checks the
+# shell scripts of the layer.
 
-.PHONY: all build clean help
+.PHONY: all build test clean help
 
 .DEFAULT_GOAL := help
 
@@ -13,11 +14,15 @@ all: build
 build:
 	@echo "meta-zion: nothing to build (this repository has no build step)."
 
+test:
+	@sh tests/run.sh
+
 clean:
 	@echo "meta-zion: nothing to clean (this repository has no build step)."
 
 help:
 	@echo "meta-zion — available targets:"
 	@echo "  make build   Print a no-op build message"
+	@echo "  make test    Check the scripts of the layer"
 	@echo "  make clean   Print a no-op clean message"
 	@echo "  make help    Show this help"

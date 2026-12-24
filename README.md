@@ -15,9 +15,11 @@ repo, which pulls this layer in through `kas/repos/meta-zion.yaml`.
 conf/layer.conf              layer registration (BBFILE_COLLECTIONS meta-zion)
 recipes-bsp/                 zion-hal, Zion U-Boot boot script (A/B slot logic)
 recipes-apps/                zion-apu, zion-rpu-app, webconfig, instrumentation
-recipes-kernel/              linux-xlnx bbappend + kernel config fragment
+recipes-kernel/              linux-xlnx bbappend + kernel config fragments
                              (zion-base.cfg: spidev, system monitor, TRNG,
-                             NVMe, SPI CAN controllers)
+                             NVMe, SPI CAN controllers; zion-network.cfg:
+                             nftables, NAT, WireGuard, bonding, bridging).
+                             The build fails if an option is dropped
 recipes-connectivity/        zion-connectivity, zion-timesync, openssh
                              hardening drop-in (root SSH login disabled)
 recipes-core/                zion-image (+ 20 domain variants), zion-data-init,

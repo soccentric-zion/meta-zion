@@ -88,6 +88,9 @@ IMAGE_INSTALL:append:k26-smk = " zion-fpga-loader zion-rpu-loader"
 # CAN controller modules (CONFIG_CAN_MCP251X*=m modules must also be installed)
 IMAGE_INSTALL:append:k26-smk = " kernel-module-mcp251x kernel-module-mcp251xfd"
 
+# Bonding is a module too (see zion-network.cfg)
+IMAGE_INSTALL:append:k26-smk = " kernel-module-bonding"
+
 # Boot timing and network throughput tools used by board validation
 IMAGE_INSTALL:append = " systemd-analyze iperf3"
 
