@@ -13,7 +13,7 @@ SRC_URI = " \
 
 inherit allarch systemd
 
-RDEPENDS:${PN} = "systemd util-linux"
+RDEPENDS:${PN} = "bash coreutils systemd util-linux util-linux-findmnt"
 
 SYSTEMD_SERVICE:${PN} = " \
     dmesg-capture.service \

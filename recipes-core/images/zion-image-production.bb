@@ -6,6 +6,15 @@ ZION_VALIDATION_PACKAGES = ""
 # No password login, no sudo, no debug tools (see zion-image.bb).
 ZION_DEVELOPER_IMAGE = "0"
 
+# Checked by zion-healthcheck (see zion-image.bb).
+ZION_HEALTH_UNITS = " \
+    zion-ota-agent.service webconfigd.service zion-apud.service \
+    instr-istate.service instr-alarms.service instr-backup.service \
+    instr-faults.service instr-hardware.service instr-logmanager.service \
+    instr-monitord.service instr-networkd.service instr-ota.service \
+    instr-telemetry.service \
+"
+
 require recipes-core/images/zion-image.bb
 
 # zion-apu and zion-rpu-app-firmware are also in packagegroup-zion-rpu.

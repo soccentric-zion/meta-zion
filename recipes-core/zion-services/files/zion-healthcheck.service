@@ -1,13 +1,22 @@
 [Unit]
-Description=Zion late-boot health check (HAL present, main service active)
-After=zion-client.service webconfigd.service network-online.target
-Wants=network-online.target
+Description=Zion health check (verdict in /run/zion/health)
+After=zion-pst-init.service
+StartLimitIntervalSec=0
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
-TimeoutStartSec=90
+Type=exec
 ExecStart=/usr/sbin/zion-healthcheck.sh
+ExecStopPost=/usr/sbin/zion-healthcheck.sh --stopped
+Restart=always
+RestartSec=5
+SyslogIdentifier=zion-healthcheck
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX
 
 [Install]
 WantedBy=multi-user.target

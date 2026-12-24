@@ -1,27 +1,115 @@
-#!/bin/sh
-# zion-healthcheck — late-boot verification. Passes when hal_server is
-# installed and the image's main service is active: zion-client on images that
-# ship it (IV&V), otherwise webconfigd (production). Logs the verdict to the
-# journal (tag zion-healthcheck). It does not change the U-Boot environment:
-# slot confirmation is an explicit operator action (zion-ota-agent ConfirmSlot).
-# The verdict is also written to /run/zion/health, which ConfirmSlot consults.
-log() { echo "$*" | systemd-cat -t zion-healthcheck -p "$1"; }
-VERDICT=/run/zion/health
-mkdir -p /run/zion
-fail() { echo "FAIL: $*" > "$VERDICT"; echo "FAIL: $*" | systemd-cat -t zion-healthcheck -p err; exit 1; }
+#!/bin/bash
+# zion-healthcheck — writes the device verdict to /run/zion/health every 15 s.
+#
+# First line:
+#   PASS: ...      everything the image needs is running
+#   FAIL: ...      what is wrong; zion-ota-agent rolls back a new slot on this
+#   STARTING: ...  still booting, no verdict yet (at most GRACE seconds)
+#   UNKNOWN: ...   the health check itself is not running
+#
+# The required units are listed in /usr/lib/zion/health.d/*.units (one per line,
+# # starts a comment), written by the image recipe, so that a unit missing from
+# the image is a FAIL and not simply overlooked.
+#
+# --stopped: called by systemd when the service ends, so that no old verdict
+# stays behind.
 
-[ -x /usr/bin/hal_server ] || fail "Zion HAL (hal_server) missing"
+set -uo pipefail
 
-SERVICE=webconfigd.service
-systemctl cat zion-client.service >/dev/null 2>&1 && SERVICE=zion-client.service
+VERDICT=${ZION_HEALTH_FILE:-/run/zion/health}
+UNITS_DIR=${ZION_HEALTH_UNITS:-/usr/lib/zion/health.d}
+HAL=${ZION_HAL:-/usr/bin/hal_server}
+PST=${ZION_PST:-/pst}
+INTERVAL=${ZION_HEALTH_INTERVAL:-15}
+GRACE=${ZION_HEALTH_GRACE:-120}     # seconds from the start of the check
+RECHECK=${ZION_HEALTH_RECHECK:-5}   # a unit may be restarting; look again
 
-i=0
-while [ $i -lt 30 ]; do
-    systemctl is-active --quiet "$SERVICE" && {
-        echo "PASS: HAL present, $SERVICE active" > "$VERDICT"
-        echo "PASS: HAL present, $SERVICE active" | systemd-cat -t zion-healthcheck -p info
-        exit 0
-    }
-    i=$((i+1)); sleep 2
+publish() {
+    mkdir -p "$(dirname "${VERDICT}")"
+    printf '%s\n' "$1" > "${VERDICT}.new" && chmod 0644 "${VERDICT}.new" && mv -f "${VERDICT}.new" "${VERDICT}"
+}
+
+if [[ "${1:-}" == --stopped ]]; then
+    publish "UNKNOWN: health check is not running"
+    exit 0
+fi
+
+mapfile -t UNITS < <(cat "${UNITS_DIR}"/*.units 2>/dev/null | sed 's/#.*//; s/[[:space:]]//g; /^$/d' | sort -u)
+
+declare -A RESTARTS=() LOOPING=()
+
+inactive_units() {  # prints the required units that are not active
+    local unit state
+    for unit in "${UNITS[@]}"; do
+        state=$(timeout 5 systemctl show -p ActiveState --value "${unit}" 2>/dev/null)
+        [[ "${state}" == active ]] || echo "${unit} is ${state:-unknown}"
+    done
+}
+
+# A unit that crashes a few seconds after each start looks active most of the
+# time. It is reported when it was restarted in two intervals in a row.
+count_restarts() {
+    local unit n
+    for unit in "${UNITS[@]}"; do
+        n=$(timeout 5 systemctl show -p NRestarts --value "${unit}" 2>/dev/null)
+        [[ "${n}" =~ ^[0-9]+$ ]] || n=0
+        if [[ -n "${RESTARTS[${unit}]:-}" && "${n}" -gt "${RESTARTS[${unit}]}" ]]; then
+            LOOPING[${unit}]=$(( ${LOOPING[${unit}]:-0} + 1 ))
+        else
+            LOOPING[${unit}]=0
+        fi
+        RESTARTS[${unit}]=${n}
+    done
+}
+
+# The options of the filesystem, not of the mount: the unit's sandbox shows every
+# mount read-only, and ext4 turns itself read-only (errors=remount-ro) here.
+pst_ok() {
+    local options
+    options=",$(findmnt -n -o FS-OPTIONS --mountpoint "${PST}" 2>/dev/null),"
+    [[ "${options}" == *,rw,* && "${options}" != *,emergency_ro,* ]]
+}
+
+istate_needed() { [[ " ${UNITS[*]} " == *" instr-istate.service "* ]]; }
+
+check() {  # prints the problems, one per line
+    local unit problems
+    [[ ${#UNITS[@]} -gt 0 ]] || echo "no required units are listed in ${UNITS_DIR}"
+    [[ -x "${HAL}" ]] || echo "Zion HAL (${HAL}) is missing"
+    pst_ok || echo "${PST} is not mounted read-write"
+    problems=$(inactive_units)
+    if [[ -n "${problems}" ]]; then
+        sleep "${RECHECK}"
+        inactive_units
+    fi
+    for unit in "${UNITS[@]}"; do
+        [[ "${LOOPING[${unit}]:-0}" -ge 2 ]] && echo "${unit} keeps restarting"
+    done
+    if istate_needed && ! timeout 5 istate_ctrl status > /dev/null 2>&1; then
+        echo "istate does not answer"
+    fi
+}
+
+last=""
+started=${SECONDS}
+settled=false
+while true; do
+    count_restarts
+    problems=$(check | paste -sd ';' | sed 's/;/; /g')
+    if [[ -z "${problems}" ]]; then
+        settled=true
+        verdict="PASS: ${#UNITS[@]} required services active"
+    elif [[ "${settled}" == false && $(( SECONDS - started )) -lt "${GRACE}" ]]; then
+        verdict="STARTING: ${problems}"
+    else
+        settled=true
+        verdict="FAIL: ${problems}"
+    fi
+    publish "${verdict}"
+    if [[ "${verdict}" != "${last}" ]]; then
+        # <3> and <6> set the journal priority
+        case "${verdict}" in FAIL*) echo "<3>${verdict}" ;; *) echo "<6>${verdict}" ;; esac
+        last=${verdict}
+    fi
+    sleep "${INTERVAL}"
 done
-fail "$SERVICE not active after 60 s"
