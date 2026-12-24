@@ -12,6 +12,10 @@
 # a full command-line + build environment, monitoring/diagnostics, network
 # utilities, and a broad Python toolchain.
 
+# These variants carry compilers and debug tools and have no WebConfig, so they
+# keep the developer login (see zion-image.bb). They are not for shipping.
+ZION_DEVELOPER_IMAGE = "1"
+
 # --- Production runtime foundation ------------------------------------------
 IMAGE_INSTALL:append = " \
     dbus libpam shadow shadow-base \

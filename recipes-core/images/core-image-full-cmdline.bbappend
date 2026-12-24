@@ -79,7 +79,6 @@ IMAGE_INSTALL:append = " \
     ethtool \
     devmem2 \
     cpupower \
-    watchdog \
     sysstat \
     iotop \
     strace \

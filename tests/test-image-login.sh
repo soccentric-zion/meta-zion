@@ -1,0 +1,47 @@
+#!/bin/sh
+# Runs the login and service policy steps of zion-image.bb on a small rootfs:
+# production has no usable password and no SSH, the developer image has both.
+cd "$(dirname "$0")" || exit 2
+IMAGE=../recipes-core/images/zion-image.bb
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+fail() { echo "  $*"; exit 1; }
+
+# Shell functions of the recipe, with the bitbake variables filled in.
+functions() {
+    hash=$(sed -n "s/^ZION_SHADOW_HASH = '\(.*\)'/\1/p" $IMAGE)
+    lastchg=$(sed -n 's/^ZION_LASTCHG = "\(.*\)"/\1/p' $IMAGE)
+    for f in zion_user_password zion_developer_login zion_service_policy; do
+        sed -n "/^$f () {/,/^}/p" $IMAGE
+    done | sed -e "s|\${IMAGE_ROOTFS}|$2|g" -e "s|\${ZION_DEVELOPER_IMAGE}|$1|g" \
+        -e "s|\${ZION_SHADOW_HASH}|$hash|g" -e "s|\${ZION_LASTCHG}|$lastchg|g" \
+        -e 's|${nonarch_libdir}|/usr/lib|g' -e 's|${sysconfdir}|/etc|g'
+    echo 'zion_user_password; zion_developer_login; zion_service_policy'
+}
+
+for dev in 0 1; do
+    r=$tmp/$dev
+    mkdir -p "$r/etc/ssh/sshd_config.d"
+    echo 'zion:x:1000:1000::/home/zion:/bin/bash' > "$r/etc/passwd"
+    printf 'root::15069:0:99999:7:::\nzion:!:15069:0:99999:7:::\n' > "$r/etc/shadow"
+    functions $dev "$r" > "$tmp/run.sh"
+    sh -eu "$tmp/run.sh" || fail "image steps failed (developer=$dev)"
+    grep -q '^root:\*:' "$r/etc/shadow" || fail "root is not locked (developer=$dev)"
+done
+
+p=$tmp/0 d=$tmp/1
+preset=usr/lib/systemd/system-preset/10-zion-policy.preset
+grep -q '^zion:\*:20000:' $p/etc/shadow || fail "production: zion has a password"
+[ ! -e $p/etc/sudoers.d ] || fail "production: sudo rule present"
+[ -z "$(ls $p/etc/ssh/sshd_config.d)" ] || fail "production: SSH password login"
+grep -qx 'disable sshd.socket' $p/$preset || fail "production: SSH is on"
+
+want=$(python3 -c 'print(open("'$IMAGE'").read().split("ZION_SHADOW_HASH = \x27")[1].split("\x27")[0])')
+grep -qF "zion:$want:20000:" $d/etc/shadow || fail "developer: password not set"
+grep -q '^%sudo ' $d/etc/sudoers.d/10-zion-sudo || fail "developer: no sudo"
+grep -qx 'PasswordAuthentication yes' $d/etc/ssh/sshd_config.d/10-developer-login.conf || fail "developer: no SSH password"
+! grep -q sshd $d/$preset || fail "developer: SSH is off"
+
+for u in iptables.service ip6tables.service rpcbind.socket nfs-server.service; do
+    grep -qx "disable $u" $p/$preset || fail "$u is not disabled"
+done
+exit 0

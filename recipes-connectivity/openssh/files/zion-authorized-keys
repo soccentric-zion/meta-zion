@@ -1,0 +1,22 @@
+#!/bin/sh
+# zion-authorized-keys USER — sshd AuthorizedKeysCommand.
+# Prints the public keys that instr-networkd wrote for USER. Prints nothing,
+# and so grants nothing, for an unknown or unusual name. sshd runs this as
+# user instr-networkd.
+set -u
+LC_ALL=C
+export LC_ALL
+
+DIR=${ZION_AUTHORIZED_KEYS_DIR:-/run/zion-net/authorized_keys}
+
+[ $# -eq 1 ] || exit 0
+user=$1
+# Portable user names only: no slash, dot or leading dash can reach the path.
+case $user in
+    root | '' | [!a-z_]* | *[!a-z0-9_-]*) exit 0 ;;
+esac
+[ ${#user} -le 32 ] || exit 0
+
+file=$DIR/$user
+[ -f "$file" ] && [ ! -L "$file" ] || exit 0
+exec head -c 65536 "$file"

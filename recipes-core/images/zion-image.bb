@@ -13,6 +13,25 @@ LICENSE = "AGPL-3.0-only"
 require recipes-extended/images/core-image-full-cmdline.bb
 IMAGE_FEATURES += "ssh-server-openssh"
 
+# "1" makes a developer image: login zion/zion, sudo, SSH with a password, and
+# debug, profiling and test tools. Never ship one. The IV&V and domain images
+# set it; everything else is a production image, where user zion has no
+# password and SSH is off until it is enabled in the device settings.
+ZION_DEVELOPER_IMAGE ?= "0"
+
+# packagegroup-core-full-cmdline brings at, cron, an NFS server, iptables,
+# syslogd, compilers' helpers and a perl-based file manager. Production gets
+# only the command line tools that the scripts and the operator use; logs are
+# in the persistent journal.
+IMAGE_INSTALL:remove = "${@'' if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else 'packagegroup-core-full-cmdline'}"
+IMAGE_INSTALL:append = " \
+    bash coreutils file findutils gawk grep less sed \
+    bzip2 gzip tar \
+    e2fsprogs kmod procps psmisc shadow util-linux \
+    ethtool iproute2 iputils openssl \
+    logrotate tzdata \
+"
+
 # OTA / swupdate
 # zion-swupdate-config implements the inactive-slot, boot-selection, and
 # rollback flow for sdimage-zynqmp.wks. Install on all K26 A/B machines
@@ -27,11 +46,11 @@ IMAGE_INSTALL:append = " zion-data-init"
 
 # Connectivity
 IMAGE_INSTALL:append = " \
-    zion-connectivity iw rfkill bluez5-dev \
+    zion-connectivity iw rfkill \
 "
 
 # gRPC + Protobuf via packagegroup-zion-middleware
-IMAGE_INSTALL:append = " packagegroup-zion-middleware sudo"
+IMAGE_INSTALL:append = " packagegroup-zion-middleware"
 
 # Cloud/telemetry package group (not installed by default; add via
 # packagegroup-zion-cloud when deployments need MQTT/NTP/cloud connectivity)
@@ -45,7 +64,7 @@ IMAGE_INSTALL:append = " \
     picocom minicom python3-pyserial \
     usbutils pciutils nvme-cli sg3-utils hdparm mtd-utils \
     can-utils \
-    lshw ethtool devmem2 cpupower watchdog sysstat iotop strace \
+    lshw ethtool cpupower sysstat iotop \
     v4l-utils evtest python3-periphery vim \
 "
 
@@ -91,32 +110,35 @@ IMAGE_INSTALL:append:k26-smk = " kernel-module-mcp251x kernel-module-mcp251xfd"
 # Bonding is a module too (see zion-network.cfg)
 IMAGE_INSTALL:append:k26-smk = " kernel-module-bonding"
 
-# Boot timing and network throughput tools used by board validation
-IMAGE_INSTALL:append = " systemd-analyze iperf3"
+# Boot timing
+IMAGE_INSTALL:append = " systemd-analyze"
 
-# Target debugging and profiling
-IMAGE_FEATURES += "tools-debug"
-IMAGE_INSTALL:append = " gdbserver perf trace-cmd valgrind"
+# Developer images only: debugging, profiling, tests and board validation
+ZION_DEVELOPER_PACKAGES = " \
+    gdbserver perf trace-cmd valgrind strace \
+    devmem2 iperf3 bluez5-dev sudo \
+"
+IMAGE_INSTALL:append = " ${@d.getVar('ZION_DEVELOPER_PACKAGES') if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else ''}"
+IMAGE_FEATURES += "${@'tools-debug ptest-pkgs' if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else ''}"
 
-# Ptest package and runner support
-IMAGE_FEATURES += "ptest-pkgs"
-
-# Operator account — username: zion, password: zion (TTY + SSH login)
+# Operator account — user zion
 # The data partition (/home) is created by zion-data-init on first boot,
 # so use -M (--no-create-home).
 # NOTE: EXTRA_USERS_PARAMS values are expanded through several layers of
 # shell (the set_user_group function and again inside `flock -c "..."`), so
 # a shadow hash would get mangled. Instead create the user here and set the
 # password directly in /etc/shadow afterwards (single controlled expansion).
-# Hash is sha512crypt("zion", salt="zion"), i.e. login zion/zion.
-# Groups: sudo — operator admin rights; systemd-journal — read access to
-# the full persistent journal (req. R11.4: Zion-Client can forward logs).
+# Groups: systemd-journal — read access to the full persistent journal (req.
+# R11.4: Zion-Client can forward logs); zion-ota — the OTA agent's socket;
+# sudo — admin rights, developer images only.
 inherit extrausers
-EXTRA_USERS_PARAMS = "groupadd -r gpio; groupadd -r i2c; groupadd -r spi; groupadd -r hwrng; useradd -M -s /bin/bash -G sudo,systemd-journal,zion-ota,gpio,i2c,spi,hwrng,dialout zion"
+ZION_USER_GROUPS = "systemd-journal,zion-ota,gpio,i2c,spi,hwrng,dialout${@',sudo' if d.getVar('ZION_DEVELOPER_IMAGE') == '1' else ''}"
+EXTRA_USERS_PARAMS = "groupadd -r gpio; groupadd -r i2c; groupadd -r spi; groupadd -r hwrng; useradd -M -s /bin/bash -G ${ZION_USER_GROUPS} zion"
 
-# Shadow hash of "zion" (salt "zion"), precomputed so the rootfs postprocess
-# below needs no shell command substitution (BitBake's shell parser chokes on
-# $(...) inside ROOTFS_POSTPROCESS_COMMAND bodies).
+# Developer images: shadow hash of "zion" (sha512crypt, salt "zion"), i.e.
+# login zion/zion. Precomputed so the rootfs postprocess below needs no shell
+# command substitution (BitBake's shell parser chokes on $(...) inside
+# ROOTFS_POSTPROCESS_COMMAND bodies).
 ZION_SHADOW_HASH = '$6$zion$p2QLWg13mOPq.YMllRmpv6V4BjAlcfSBN87wHMUS5Be11BI7O2s0S0AYYoPKBIyZAcnZuPcYYOOw/Trchoq87/'
 
 # "Day of last password change" for /etc/shadow, in days since 1970-01-01
@@ -126,12 +148,17 @@ ZION_LASTCHG = "20000"
 
 zion_user_password () {
     grep -q "^zion:" ${IMAGE_ROOTFS}/etc/passwd || return 0
-    h='${ZION_SHADOW_HASH}'
+    # "*" matches no password. Not "!": sshd (built without PAM) takes that as
+    # a disabled account and then refuses its keys as well.
+    h='*'
+    if [ "${ZION_DEVELOPER_IMAGE}" = "1" ]; then
+        h='${ZION_SHADOW_HASH}'
+    fi
     # Fields after the hash: lastchg:min:max:warn:inact:expire:flag.
     # lastchg MUST be non-zero — 0 means "change password at next login"
     # (pam_unix/sshd then reject the password and force a change loop).
     sed -ri "s|^zion:[^:]*:.*|zion:${h}:${ZION_LASTCHG}:0:99999:7:::|" ${IMAGE_ROOTFS}/etc/shadow
-    bbnote "Set shadow password for user zion"
+    sed -ri "s|^root:[^:]*:|root:*:|" ${IMAGE_ROOTFS}/etc/shadow
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_user_password"
 
@@ -148,24 +175,35 @@ zion_fstab_ab () {
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_fstab_ab"
 
-# Admin rights for the operator: members of "sudo" may run commands as root WITH their password.
-# NOTE: the shipped password is the well-known "zion/zion"; change it on any deployed device.
-zion_sudoers () {
+# Developer images: members of "sudo" may run commands as root with their
+# password, and SSH accepts the password of user zion.
+zion_developer_login () {
+    [ "${ZION_DEVELOPER_IMAGE}" = "1" ] || return 0
     install -d -m 0750 ${IMAGE_ROOTFS}/etc/sudoers.d
     echo '%sudo ALL=(ALL:ALL) ALL' > ${IMAGE_ROOTFS}/etc/sudoers.d/10-zion-sudo
     chmod 0440 ${IMAGE_ROOTFS}/etc/sudoers.d/10-zion-sudo
+    echo 'PasswordAuthentication yes' > ${IMAGE_ROOTFS}/etc/ssh/sshd_config.d/10-developer-login.conf
 }
-ROOTFS_POSTPROCESS_COMMAND:append = " zion_sudoers"
+ROOTFS_POSTPROCESS_COMMAND:append = " zion_developer_login"
 
 # Service policy. Done as a preset file because image.bbclass runs "systemctl preset-all" after
 # rootfs postprocessing, which would undo hand-made symlinks. Presets are first-match, so 10-* wins
 # over the packages' own 98-*.preset files.
-#   - rpcbind arrives with packagegroup-core-full-cmdline and listens on :111; nothing needs it
-#   - the watchdog daemon's preset disables it; the product wants it running
+#   - rpcbind and the NFS server arrive with packagegroup-core-full-cmdline (developer images);
+#     nothing needs them
+#   - iptables' units load an empty legacy ruleset next to the nftables rules of instr-networkd
+#   - production: SSH is off until it is enabled in the device settings
+# /dev/watchdog belongs to systemd (RuntimeWatchdogSec, see recipes-core/systemd).
 zion_service_policy () {
     install -d ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system-preset ${IMAGE_ROOTFS}${sysconfdir}/systemd/system
-    printf '%s\n' 'enable watchdog.service' 'disable rpcbind.service' 'disable rpcbind.socket' \
+    printf 'disable %s\n' rpcbind.service rpcbind.socket \
+        nfs-server.service nfs-mountd.service nfs-statd.service \
+        iptables.service ip6tables.service \
         > ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system-preset/10-zion-policy.preset
+    if [ "${ZION_DEVELOPER_IMAGE}" != "1" ]; then
+        echo 'disable sshd.socket' \
+            >> ${IMAGE_ROOTFS}${nonarch_libdir}/systemd/system-preset/10-zion-policy.preset
+    fi
     for u in rpcbind.service rpcbind.socket; do
         rm -f ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/*.wants/$u
         ln -sf /dev/null ${IMAGE_ROOTFS}${sysconfdir}/systemd/system/$u

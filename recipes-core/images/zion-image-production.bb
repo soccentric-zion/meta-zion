@@ -3,6 +3,8 @@ DESCRIPTION = "Zion platform base with HAL, the APU and RPU link, WebConfig and 
 LICENSE = "AGPL-3.0-only"
 
 ZION_VALIDATION_PACKAGES = ""
+# No password login, no sudo, no debug tools (see zion-image.bb).
+ZION_DEVELOPER_IMAGE = "0"
 
 require recipes-core/images/zion-image.bb
 

@@ -81,10 +81,20 @@ config survives device-tree partition renumbering.
 
 ## Operator account
 
-`zion` / `zion` (TTY + SSH, member of `sudo` and `systemd-journal`). Set in
-`recipes-core/images/zion-image.bb`; SSH policy in
-`recipes-connectivity/openssh/` (root SSH login disabled, password auth for
-the documented operator account only).
+| | production (`zion-image`, `zion-image-production`) | developer (`zion-image-ivv`, domain images) |
+|---|---|---|
+| `zion` password | none (locked) | `zion` |
+| `sudo` | not installed | with the password |
+| SSH | off until enabled in the device settings, keys only | on, password or key |
+| debug, profiling and test tools | no | yes |
+
+root is locked everywhere. The switch is `ZION_DEVELOPER_IMAGE` in
+`recipes-core/images/zion-image.bb`. Never ship a developer image.
+
+The SSH policy is in `recipes-connectivity/openssh/`. Keys come from
+`/run/zion-net/authorized_keys/<user>`, which `instr-networkd` writes. The
+first administrator of the web page needs the setup code that the serial
+console shows (`recipes-core/zion-setup-code/`).
 
 ## Local (untracked) signing keys
 
