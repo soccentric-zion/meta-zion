@@ -51,7 +51,8 @@ Everything else that is written on the root filesystem is **lost on an update**:
 
 ## When `/pst` is damaged
 
-`zion-pst-fsck.service` checks it before it is mounted. If the automatic check is
+`zion-pst-fsck.service` checks it before it is mounted (`zion-home-fsck.service` does
+the same for `/home`). If the automatic check is
 not enough it runs a full repair, which can also restore a lost superblock. If
 that fails too, the device still boots, but without settings, accounts or keys;
 the mount point is made immutable so that nothing is written to the root

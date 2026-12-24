@@ -15,7 +15,16 @@ full() {
 }
 start() { make_card "${1:-${CARD_SIZE}}"; mount "${LOOP}p5" /home; echo data > /home/keep; }
 stop() { umount /home; detach; }
-reboot_card() { stop; attach; mount "${LOOP}p5" /home; }
+reboot_card() {  # with the check that zion-home-fsck.service makes
+    stop; attach
+    e2fsck -p "${LOOP}p5" > "${WORK}/fsck" 2>&1
+    if [[ $? -ge 4 ]]; then
+        repairs=$(( ${repairs:-0} + 1 ))
+        e2fsck -f -y "${LOOP}p5" >> "${WORK}/fsck" 2>&1
+        [[ $? -lt 4 ]] || { cat "${WORK}/fsck"; fail "/home is not repairable"; }
+    fi
+    mount "${LOOP}p5" /home
+}
 
 start
 bash "${SCRIPT}" 2> "${WORK}/log" || { cat "${WORK}/log"; fail "first boot"; }
@@ -81,7 +90,7 @@ done
 # Power cut during the online resize to a large card: EXT4_IOC_SHUTDOWN without
 # flushing the journal drops everything not yet on disk.
 hits=0
-for delay in 0 0.002 0.005 0.01 0.02 0.05; do
+for delay in 0 0.001 0.002 0.003 0.004 0.005 0.006 0.007 0.008 0.01 0.02 0.05; do
     start 300G; sync
     bash "${SCRIPT}" 2>/dev/null &
     for _ in $(seq 500); do pgrep -x resize2fs > /dev/null && break; sleep 0.002; done
@@ -97,9 +106,9 @@ for delay in 0 0.002 0.005 0.01 0.02 0.05; do
     stop
 done
 [[ ${hits} -gt 0 ]] || fail "no resize was interrupted"
-ok "300 GB card, ${hits} of 6 resizes cut short"
+ok "300 GB card, ${hits} of 12 resizes cut short, ${repairs:-0} needed a full repair"
 
-make_card 708M; mount "${LOOP}p5" /home
+make_card 900M; mount "${LOOP}p5" /home
 bash "${SCRIPT}" 2> "${WORK}/log" || { cat "${WORK}/log"; fail "card of the image's size"; }
 ok "card of exactly the image's size"
 stop

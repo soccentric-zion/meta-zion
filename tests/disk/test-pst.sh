@@ -7,7 +7,7 @@ INIT=${LAYER}/recipes-core/zion-pst/files/zion-pst-init.sh
 ID1=11111111111111111111111111111111
 ID2=22222222222222222222222222222222
 log=${WORK}/log
-fsck() { in_root bash "${FSCK}" > "${log}" 2>&1; }
+fsck() { in_root bash "${FSCK}" 4 pst > "${log}" 2>&1; }
 init() { in_root bash "${INIT}" > "${log}" 2>&1; }
 
 make_card 1G; mount_root 2
@@ -20,6 +20,11 @@ fsck || { cat "${log}"; fail "damaged superblock"; }
 [[ "$(blkid -p -s LABEL -o value "${LOOP}p4")" == pst ]] || fail "label not restored"
 mount "${LOOP}p4" "${ROOT}/pst"; [[ "$(cat "${ROOT}/pst/keep")" == data ]] || fail "data lost"
 ok "damaged superblock is repaired, label and data are back"
+
+dd if=/dev/urandom of="${LOOP}p5" bs=1k seek=1 count=1 conv=notrunc 2>/dev/null
+in_root bash "${FSCK}" 5 home > "${log}" 2>&1 || { cat "${log}"; fail "damaged /home"; }
+[[ "$(blkid -p -s LABEL -o value "${LOOP}p5")" == home ]] || fail "label of /home not restored"
+ok "/home is repaired the same way"
 
 # --- identity -----------------------------------------------------------------
 echo ${ID1} > "${ROOT}/etc/machine-id"

@@ -8,7 +8,7 @@ Before=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/lib/zion-pst/zion-pst-fsck.sh
+ExecStart=/usr/lib/zion-pst/zion-pst-fsck.sh 4 pst
 TimeoutStartSec=300
 
 [Install]

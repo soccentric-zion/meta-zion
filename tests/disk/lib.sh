@@ -20,7 +20,7 @@ trap cleanup EXIT
 
 # make_card <card size> [gpt|old]
 make_card() {
-    local image_mb=708
+    local image_mb=900
     rm -f "${CARD}"
     truncate -s ${image_mb}M "${CARD}"
     if [[ "${2:-gpt}" == gpt ]]; then
@@ -30,7 +30,7 @@ make_card() {
 		size=131072, name=rootfs-a
 		size=131072, name=rootfs-b
 		size=655360, name=pst
-		size=262144, name=home
+		size=655360, name=home
 		EOF
     else
         sfdisk -q "${CARD}" <<-EOF
@@ -53,7 +53,16 @@ make_card() {
         mke2fs -q -F -t ext4 -L home "${LOOP}p4"
     fi
 }
-attach() { LOOP=$(losetup -f -P --show "${CARD}") || fail "losetup"; }
+attach() {
+    LOOP=$(losetup -f -P --show "${CARD}") || fail "losetup"
+    # The host's udev may read the table again and recreate the nodes.
+    local i seen=0
+    for i in $(seq 100); do
+        if [[ -b "${LOOP}p4" ]]; then seen=$(( seen + 1 )); else seen=0; fi
+        [[ ${seen} -ge 5 ]] && return
+        sleep 0.05
+    done
+}
 detach() { losetup -d "${LOOP}"; LOOP=""; }
 part_size() { blockdev --getsize64 "${LOOP}p$1"; }
 gpt_clean() {  # both GPT copies valid and the backup at the end of the card

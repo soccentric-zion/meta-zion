@@ -1,5 +1,5 @@
 SUMMARY = "Zion persistent partition (/pst): check, repair and first-boot setup"
-DESCRIPTION = "Repairs /pst before it is mounted, keeps the machine-id and the \
+DESCRIPTION = "Repairs /pst and /home before they are mounted, keeps the machine-id and the \
 SSH host keys on it so that they survive A/B updates, and carries out a pending \
 factory reset."
 LICENSE = "AGPL-3.0-only"
@@ -8,6 +8,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c5
 SRC_URI = " \
     file://zion-pst-fsck.sh \
     file://zion-pst-fsck.service \
+    file://zion-home-fsck.service \
     file://zion-pst-init.sh \
     file://zion-pst-init.service \
     file://sshdgenkeys-pst.conf \
@@ -16,7 +17,7 @@ SRC_URI = " \
 
 inherit systemd
 
-SYSTEMD_SERVICE:${PN} = "zion-pst-fsck.service zion-pst-init.service"
+SYSTEMD_SERVICE:${PN} = "zion-pst-fsck.service zion-home-fsck.service zion-pst-init.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
 RDEPENDS:${PN} = " \
@@ -34,6 +35,7 @@ do_install() {
 
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${WORKDIR}/zion-pst-fsck.service ${D}${systemd_system_unitdir}/
+    install -m 0644 ${WORKDIR}/zion-home-fsck.service ${D}${systemd_system_unitdir}/
     install -m 0644 ${WORKDIR}/zion-pst-init.service ${D}${systemd_system_unitdir}/
 
     # SSH host keys on /pst. OpenSSH's own sshdgenkeys.service makes them; it is
