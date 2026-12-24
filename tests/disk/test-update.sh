@@ -24,11 +24,17 @@ mark_confirmed() { sed -i s/confirmed=false/confirmed=true/ "${ROOT}/boot/boot_s
 confirm() { bootfs mark_confirmed; }
 
 # an image like the one in a .swu: smaller than the slot, no label
-mkdir -p "${WORK}/src/etc"; : > "${WORK}/src/etc/machine-id"
+mkdir -p "${WORK}/src/etc"; : > "${WORK}/src/etc/machine-id"; echo "zion kv260-1.0" > "${WORK}/src/etc/hwrevision"
 truncate -s 24M "${WORK}/new.ext4"; mke2fs -q -F -t ext4 -d "${WORK}/src" "${WORK}/new.ext4"
 
 make_card 1G; mount "${LOOP}p1" /mnt; echo old-a > /mnt/Image; umount /mnt
 reboot_slot; echo ${ID} > "${ROOT}/pst/machine-id"
+echo "zion kr260-1.0" > "${ROOT}/etc/hwrevision"
+pre || fail "pre-install"; write_images other
+post && fail "a package for another board was activated"
+[[ ! -e "${ROOT}/boot/slot_b" && ! -e "${ROOT}/boot/upgrade_pending" ]] || fail "slot of another board armed"
+ok "package for another board is not activated"
+echo "zion kv260-1.0" > "${ROOT}/etc/hwrevision"
 
 touch "${ROOT}/boot/boot_ok"            # left by an earlier confirmation
 update new-b
@@ -84,7 +90,7 @@ umount "${ROOT}/pst"; pre && fail "update without /pst"
 umount_root; detach
 
 make_card 1G old; mount_root 2
-before=$(sha256sum < "${CARD}"); pre && fail "old layout accepted"
+sync; sync "${LOOP}"; before=$(sha256sum < "${CARD}"); pre && fail "old layout accepted"
 grep -q "release image" "${log}" || fail "message"
 sync "${LOOP}"; [[ "$(sha256sum < "${CARD}")" == "${before}" ]] || fail "old card was modified"
 ok "old layout is refused, nothing written"

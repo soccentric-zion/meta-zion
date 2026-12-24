@@ -1,7 +1,7 @@
 software =
 {
     version = "@@VERSION@@";
-    hardware-compatibility =["1.0"];
+    hardware-compatibility = [ "@@HWREV@@" ];
     signing = "RSA";
 
 /*
@@ -25,6 +25,9 @@ software =
  *      machine-id), arms the rollback and switches the slot last.
  *   5. The device is rebooted by whoever asked for the update; SWUpdate does not.
  *
+ * hardware-compatibility is the board the package was built for (kv260-1.0 or kr260-1.0),
+ * matched against /etc/hwrevision on the device.
+ *
  * Every artifact carries a sha256 (filled in by `make swu`): swupdate is
  * built with CONFIG_SIGNED_IMAGES and refuses entries without one.
  *
@@ -47,12 +50,14 @@ images: (
         type     = "rawfile";
         path     = "/run/swupdate-boot/@@KERNEL@@";
         sha256   = "@@SHA256_KERNEL@@";
+        properties = { atomic-install = "true"; };
     },
     {
         filename = "@@DTB@@";
         type     = "rawfile";
         path     = "/run/swupdate-boot/@@DTB@@";
         sha256   = "@@SHA256_DTB@@";
+        properties = { atomic-install = "true"; };
     }
 );
 

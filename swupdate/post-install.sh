@@ -2,7 +2,7 @@
 # SWUpdate post-install script — included in every .swu package
 #
 # Prepares the new root filesystem and makes it the next slot to boot:
-#   - checks it, grows it to the size of the slot and labels it
+#   - checks it (undamaged, for this board), grows it to the size of the slot and labels it
 #   - copies the device's machine-id into it, so systemd and the journal start
 #     with the right ID from the very first boot
 #   - writes the markers for boot.cmd.zion and boot-watchdog. /boot/slot_b, which
@@ -28,6 +28,10 @@ e2label "${TARGET_DEV}" "rootfs-${TARGET_SLOT}"
 MNT=$(mktemp -d /run/swupdate-slot.XXXXXX)
 trap 'umount "${MNT}" 2>/dev/null || true; rmdir "${MNT}" 2>/dev/null || true' EXIT
 mount "${TARGET_DEV}" "${MNT}"
+if ! cmp -s /etc/hwrevision "${MNT}/etc/hwrevision"; then
+    echo "[swupdate post-install] ERROR: the package is for another board ($(cat "${MNT}/etc/hwrevision" || true))" >&2
+    exit 1
+fi
 grep -Eq '^[0-9a-f]{32}$' /pst/machine-id
 rm -f "${MNT}/etc/machine-id"
 install -m 0444 /pst/machine-id "${MNT}/etc/machine-id"

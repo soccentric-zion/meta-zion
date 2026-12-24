@@ -8,11 +8,11 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/AGPL-3.0-only;md5=73f1eb20517c5
 
 SRC_URI = " \
     file://swupdate.cfg \
-    file://hwrevision \
     file://swupdate-bootcheck.sh \
     file://swupdate-bootcheck.service \
     file://swupdate-bootcheck.timer \
     file://swupdate-webui.conf \
+    file://swupdate-socket.conf \
     file://boot-watchdog.sh \
     file://boot-watchdog.service \
     file://swupdate-start.sh \
@@ -25,6 +25,14 @@ SRC_URI = " \
 
 
 inherit systemd
+
+# One revision per board: a kernel, device tree and root filesystem built for one
+# board must not be installed on another. pack-swu.sh writes the same value into
+# sw-description.
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+ZION_HWREV ?= ""
+ZION_HWREV:k26-smk-kv-sdt = "kv260-1.0"
+ZION_HWREV:k26-smk-kr-sdt = "kr260-1.0"
 
 SYSTEMD_SERVICE:${PN} = " \
     swupdate-bootcheck.timer \
@@ -48,7 +56,9 @@ do_install() {
 
     # Board name + revision, matched against hardware-compatibility in
     # sw-description. Without this file swupdate rejects every package.
-    install -m 0644 ${WORKDIR}/hwrevision ${D}${sysconfdir}/hwrevision
+    [ -n "${ZION_HWREV}" ] || bbfatal "ZION_HWREV is not set for ${MACHINE}"
+    echo "zion ${ZION_HWREV}" > ${D}${sysconfdir}/hwrevision
+    chmod 0644 ${D}${sysconfdir}/hwrevision
 
     # A/B slot helper scripts
     install -d ${D}${libdir}/swupdate
@@ -81,6 +91,9 @@ do_install() {
     install -d ${D}${systemd_system_unitdir}/swupdate.service.d
     install -m 0644 ${WORKDIR}/swupdate-webui.conf \
                     ${D}${systemd_system_unitdir}/swupdate.service.d/webui.conf
+    install -d ${D}${systemd_system_unitdir}/swupdate.socket.d
+    install -m 0644 ${WORKDIR}/swupdate-socket.conf \
+                    ${D}${systemd_system_unitdir}/swupdate.socket.d/zion.conf
 
     # fw_printenv/fw_setenv config for the U-Boot env in the QSPI
     # "U-Boot storage variables" partitions (see fw_env.config header)
@@ -111,5 +124,6 @@ FILES:${PN} += " \
     ${systemd_system_unitdir}/boot-watchdog.service \
     ${systemd_system_unitdir}/bootcount-reset.service \
     ${systemd_system_unitdir}/swupdate.service.d/ \
+    ${systemd_system_unitdir}/swupdate.socket.d/ \
     ${sysconfdir}/swupdate/swupdate-public.pem \
 "
