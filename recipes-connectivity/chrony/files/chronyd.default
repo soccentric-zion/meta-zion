@@ -1,0 +1,2 @@
+# -s: start from the RTC, or from the last known time when the RTC is not set.
+OPTIONS="-s"

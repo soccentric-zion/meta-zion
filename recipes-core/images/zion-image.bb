@@ -79,7 +79,7 @@ IMAGE_INSTALL:append:k26-smk = " packagegroup-openamp zion-rpu-firmware packageg
 # Zion stack
 # Validation-only software; zion-image-production sets this empty.
 ZION_VALIDATION_PACKAGES ?= "zion-client"
-IMAGE_INSTALL:append = " zion-hal ${ZION_VALIDATION_PACKAGES} zion-services zion-timesync zion-ota-agent"
+IMAGE_INSTALL:append = " zion-hal ${ZION_VALIDATION_PACKAGES} zion-services chrony zion-ota-agent"
 
 # Optional PL / RPU loaders: both no-op when no bitstream / R5 firmware is
 # present, so they are safe to ship on every Kria image.

@@ -20,7 +20,7 @@ recipes-kernel/              linux-xlnx bbappend + kernel config fragments
                              NVMe, SPI CAN controllers; zion-network.cfg:
                              nftables, NAT, WireGuard, bonding, bridging).
                              The build fails if an option is dropped
-recipes-connectivity/        zion-connectivity, zion-timesync, openssh
+recipes-connectivity/        zion-connectivity, chrony, openssh
                              hardening drop-in (root SSH login disabled)
 recipes-core/                zion-image (+ 20 domain variants), zion-data-init,
                              zion-services, packagegroups, systemd config
