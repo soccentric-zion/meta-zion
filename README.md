@@ -56,8 +56,15 @@ Development builds follow the tip of every component's `master`. For a release:
 
 1. Run `scripts/pin-release-revisions.sh`. It writes the current commits to
    `conf/zion-release-revisions.inc`; commit that file.
-2. Build with `ZION_RELEASE = "1"` in the build configuration. The recipes
-   then use those commits, and the build stops if one is not a fixed commit.
+2. Build with `ZION_RELEASE = "1"` and `ZION_VERSION = "1.2.3"` in the build
+   configuration. The recipes then use those commits, and the build stops if
+   one is not a fixed commit or the version is missing.
+
+`ZION_VERSION` (numbers and dots, default `0.0.0`) is the version of the image:
+`VERSION_ID` in `/etc/os-release`. The `.swu` package must be packed with the
+same value (`@@VERSION@@` in `swupdate/sw-description`), because the OTA agent
+compares the two to refuse downgrades. Keep to one scheme: a date such as
+`202612240930` is newer than any `1.2.3`.
 
 ## Disk layout, updates and persistent state
 
