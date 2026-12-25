@@ -4,7 +4,11 @@
 cd "$(dirname "$0")" || exit 2
 IVV=../recipes-core/images/zion-image-ivv.bb
 fail() { echo "  $*"; exit 1; }
-grep -qx 'IMAGE_INSTALL:remove = "packagegroup-core-full-cmdline"' $IVV || fail "iptables and NFS are installed"
+removed=" $(sed -n 's/^IMAGE_INSTALL:remove = "\(.*\)"/\1/p' $IVV) "
+case $removed in *" packagegroup-core-full-cmdline "*) ;; *) fail "iptables and NFS are installed";; esac
+# The developer packages have these headers, which pull iptables in through
+# glib, util-linux and iproute2.
+case $removed in *" bluez5-dev "*) ;; *) fail "bluez5-dev brings iptables";; esac
 added=" $(sed -n '/^IMAGE_INSTALL:append = " /,/"$/p' $IVV | sed 's/^IMAGE_INSTALL:append = //' | tr -d '"\\' | tr '\n' ' ') "
 for p in utils dev-utils multiuser initscripts; do
     case $added in *" packagegroup-core-full-cmdline-$p "*) ;; *) fail "$p tools are lost";; esac

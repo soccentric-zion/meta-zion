@@ -13,7 +13,9 @@ ZION_SDK_ACCESS = "1"
 # serves NFS. They come with the "extended" and "sys-services" groups of the full
 # command line, so this image takes the other groups and what else those two held
 # (logrotate, iproute2, iputils, openssl and kmod are in every image).
-IMAGE_INSTALL:remove = "packagegroup-core-full-cmdline"
+# bluez5-dev (a developer package) is only headers, and its -dev chain ends in
+# iptables; bluez5 itself stays, zion-connectivity needs it.
+IMAGE_INSTALL:remove = "packagegroup-core-full-cmdline bluez5-dev"
 IMAGE_INSTALL:append = " \
     packagegroup-core-full-cmdline-utils packagegroup-core-full-cmdline-dev-utils \
     packagegroup-core-full-cmdline-multiuser packagegroup-core-full-cmdline-initscripts \

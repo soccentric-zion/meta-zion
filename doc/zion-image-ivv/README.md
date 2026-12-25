@@ -22,7 +22,8 @@ client plus developer access.
   installed and `zion-client.service` is added to the health-check unit list;
   `zion-hal-tests` holds the HAL `test_*` programs and `hal_server`.
 - No iptables and no NFS server: of `packagegroup-core-full-cmdline` it takes
-  `utils`, `dev-utils`, `multiuser` and `initscripts`, plus `at` and `cronie`.
+  `utils`, `dev-utils`, `multiuser` and `initscripts`, plus `at` and `cronie`. `bluez5-dev` is left out too: its
+  headers pulled `iptables` in.
 - `ZION_SDK_ACCESS = "1"` — the default firewall rules open TCP 50052 for the
   Python SDK.
 - `ZION_DEVELOPER_IMAGE = "1"` — login `zion` / `zion`, `sudo` with the
