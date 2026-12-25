@@ -25,7 +25,7 @@ OECMAKE_SOURCEPATH = "${S}"
 # Force gRPC to be found via pkg-config rather than its CMake config: the gRPC
 # config re-includes protobuf's config, which conflicts with the protobuf
 # already found (protobuf 5.x libupb target mismatch) and breaks configure.
-OECMAKE_EXTRA_OECMAKE = "-DGRPC_CPP_PLUGIN=${STAGING_BINDIR_NATIVE}/grpc_cpp_plugin"
+EXTRA_OECMAKE = "-DGRPC_CPP_PLUGIN=${STAGING_BINDIR_NATIVE}/grpc_cpp_plugin"
 
 do_configure:prepend() {
     # Skip the gRPC CMake config (which re-includes protobuf and breaks) and
