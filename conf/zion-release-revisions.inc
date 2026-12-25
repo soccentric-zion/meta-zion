@@ -9,7 +9,7 @@ ZION_SRCREV_configuration = "ec70c8b94b48f3d13b20da26c83892c68d47352b"
 # Zion-HAL
 ZION_SRCREV_hal = "a6d2eca47c5968c34c3821618d4139c2285bcde3"
 # Zion-Instrumentation
-ZION_SRCREV_instrumentation = "26f92b824b26defaa8d8162f5b4d2926c64a9d7b"
+ZION_SRCREV_instrumentation = "d2c9b825326b2dcb74dc3179db20edb5e899e9af"
 # Zion-OTA-Agent
 ZION_SRCREV_ota_agent = "5c027ced474b98609736aa5f2c27ef261fa761e2"
 # Zion-RPU
