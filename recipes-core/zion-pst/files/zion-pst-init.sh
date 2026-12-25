@@ -6,7 +6,9 @@
 #      can write state to the root filesystem by mistake, and fail.
 #   2. Files on /pst with the owner numbers of an older image: corrected by
 #      zion-pst-owners.sh.
-#   3. /pst/machine-id: created once from the ID systemd made on first boot.
+#   3. /pst/zion: made for user zion. Zion-Client keeps the board's own
+#      client.conf (server_address) and id there.
+#   4. /pst/machine-id: created once from the ID systemd made on first boot.
 #      An update copies it into the new slot (post-install.sh), so systemd and
 #      the journal already start with the right ID; a slot written in any
 #      other way is corrected here, before D-Bus and networkd start.
@@ -38,6 +40,12 @@ fi
 chown root:root "${PST}" && chmod 0755 "${PST}" || exit 1
 
 install -d -m 0700 -o root -g root "${PST}/ssh" || exit 1
+
+# Not fatal either: without it the client uses the image's settings.
+if zion=$(grep '^zion:' "${ETC}/passwd"); then
+    IFS=: read -r _ _ uid gid _ <<< "${zion}"
+    install -d -m 0750 -o "${uid}" -g "${gid}" "${PST}/zion" || log "cannot make ${PST}/zion"
+fi
 
 # Not fatal: a service that cannot read its files is better than no identity.
 "${ZION_PST_OWNERS:-/usr/lib/zion-pst/zion-pst-owners.sh}" || log "some owners on ${PST} could not be corrected"

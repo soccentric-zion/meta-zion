@@ -66,6 +66,17 @@ same value (`@@VERSION@@` in `swupdate/sw-description`), because the OTA agent
 compares the two to refuse downgrades. Keep to one scheme: a date such as
 `202612240930` is newer than any `1.2.3`.
 
+## Zion-Client on a board
+
+In images with Zion-Client, write one line to `/pst/zion/client.conf` as user
+`zion`, then restart `zion-client`:
+
+```toml
+server_address = "10.0.0.5"
+```
+
+It wins over `/etc/zion/client.conf` and survives updates.
+
 ## Disk layout, updates and persistent state
 
 See [swupdate/README.md](swupdate/README.md): the card layout, what survives an

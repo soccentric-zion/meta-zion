@@ -32,6 +32,7 @@ An update replaces the whole root filesystem. Kept: `/pst` and `/home`.
 |---|---|---|
 | Machine ID | `/pst/machine-id` | saved on first boot by `zion-pst-init`, copied into the new slot by `post-install.sh` |
 | SSH host keys | `/pst/ssh` | `sshd_config.d/40-zion-hostkeys.conf`, made on first boot by `sshdgenkeys.service` |
+| Server address and board id of Zion-Client | `/pst/zion` | `client.conf` with `server_address`, written by the operator; directory made by `zion-pst-init` |
 | Web configuration, accounts, TLS key | `/pst/webconfig` | webconfigd |
 | Instrumentation settings, logs, backups | `/pst/system`, `/pst/state`, `/pst/backup` | Instrumentation |
 
