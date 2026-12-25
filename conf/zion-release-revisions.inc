@@ -3,13 +3,13 @@
 # Zion-APU
 ZION_SRCREV_apu = "5ebd3abe5893894fe23846067ce752048a3737ec"
 # Zion-Client
-ZION_SRCREV_client = "2fd23477bc87f97a0b4e98942f6ccaf24f434c4d"
+ZION_SRCREV_client = "6b4e4a8eb348610902bd4a2451c59cba50ffd07b"
 # Zion-Configuration
 ZION_SRCREV_configuration = "ec70c8b94b48f3d13b20da26c83892c68d47352b"
 # Zion-HAL
 ZION_SRCREV_hal = "a6d2eca47c5968c34c3821618d4139c2285bcde3"
 # Zion-Instrumentation
-ZION_SRCREV_instrumentation = "7b1a5db18bb183acca4a8cb7a963a2714d31e174"
+ZION_SRCREV_instrumentation = "26f92b824b26defaa8d8162f5b4d2926c64a9d7b"
 # Zion-OTA-Agent
 ZION_SRCREV_ota_agent = "5c027ced474b98609736aa5f2c27ef261fa761e2"
 # Zion-RPU
