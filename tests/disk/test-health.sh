@@ -55,7 +55,7 @@ printf '[Service]\nEnvironment=ZION_HEALTH_INTERVAL=2 ZION_HEALTH_GRACE=12 ZION_
 truncate -s 32M /work/pst
 mke2fs -q -F /work/pst
 mount /work/pst /pst || fail "mount"
-printf '#!/bin/sh\n[ ! -e /run/istate-dead ] || exit 3\n' > /usr/bin/istate_ctrl
+printf '#!/bin/sh\n[ ! -e /run/istate-late ] || { rm /run/istate-late; exit 3; }\n[ ! -e /run/istate-dead ] || exit 3\n' > /usr/bin/istate_ctrl
 chmod +x /usr/bin/istate_ctrl
 UNITS=(instr-istate instr-alarms webconfigd zion-ota-agent)
 for u in "${UNITS[@]}"; do
@@ -95,6 +95,15 @@ systemctl daemon-reload
 systemctl restart webconfigd
 want '^PASS' 20
 ok "a crash loop is a FAIL"
+
+touch /run/istate-late
+for _ in $(seq 10); do [[ -e /run/istate-late ]] || break; sleep 1; done
+[[ ! -e /run/istate-late ]] || fail "istate was not asked"
+for _ in $(seq 12); do
+    grep -q '^PASS' /run/zion/health || fail "one late answer changed the verdict: $(< /run/zion/health)"
+    sleep 0.5
+done
+ok "one late answer of istate is no FAIL"
 
 touch /run/istate-dead
 want '^FAIL: istate does not answer' 10

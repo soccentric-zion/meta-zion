@@ -85,7 +85,14 @@ check() {  # prints the problems, one per line
     for unit in "${UNITS[@]}"; do
         [[ "${LOOPING[${unit}]:-0}" -ge 2 ]] && echo "${unit} keeps restarting"
     done
+    # One late answer on a busy device is not a fault: ask again, with more time,
+    # before saying so. Once it is a FAIL, ask only once: zion-ota-agent ignores a
+    # verdict that is not renewed within 45 s.
     if istate_needed && ! timeout 5 istate_ctrl status > /dev/null 2>&1; then
+        if [[ "${last}" != *"istate does not answer"* ]]; then
+            sleep "${RECHECK}"
+            timeout 10 istate_ctrl status > /dev/null 2>&1 && return
+        fi
         echo "istate does not answer"
     fi
 }
