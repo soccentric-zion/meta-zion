@@ -21,6 +21,11 @@ users=$(grep -l '^[^#]*zion-hal-tests' $images/*.bb $images/*.inc ../recipes-cor
 [ "$users" = $images/zion-image-ivv.bb ] || fail "the tests package must be in the IV&V image only: $users"
 grep -q '^ZION_VALIDATION_PACKAGES = "zion-client zion-hal-tests"' $images/zion-image-ivv.bb || fail "IV&V lost a package"
 
+# With only libraries left, debian.bbclass would rename both packages.
+for p in '${PN}' '${PN}-tests'; do
+    grep -qxF "DEBIAN_NOAUTONAME:$p = \"1\"" $RECIPE || fail "package $p is renamed after its library"
+done
+
 # The health check looks for the HAL: a file that production has too.
 hal=$(sed -n 's/^HAL=${ZION_HAL:-\(.*\)}/\1/p' ../recipes-core/zion-services/files/zion-healthcheck.sh)
 case $hal in

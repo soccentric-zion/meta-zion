@@ -57,6 +57,9 @@ do_install() {
 PACKAGES =+ "${PN}-tests"
 FILES:${PN}-tests = "${bindir}/test_* ${bindir}/hal_server"
 RDEPENDS:${PN}-tests = "${PN}"
+# Keep these names: debian.bbclass would call them after the library.
+DEBIAN_NOAUTONAME:${PN} = "1"
+DEBIAN_NOAUTONAME:${PN}-tests = "1"
 
 FILES:${PN}      += "${libdir}/*.so"
 FILES:${PN}-dev  = "${includedir} ${libdir}/cmake ${libdir}/pkgconfig ${datadir}/cmake ${datadir}/${BPN}"
