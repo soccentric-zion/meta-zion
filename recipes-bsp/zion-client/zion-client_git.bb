@@ -47,5 +47,6 @@ SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 FILES:${PN} += " \
     ${sysconfdir}/zion \
     ${nonarch_libdir}/systemd/system/zion-client.service \
+    ${datadir}/zion \
 "
 RDEPENDS:${PN} = "zion-hal"
