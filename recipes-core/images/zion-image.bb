@@ -19,6 +19,10 @@ IMAGE_FEATURES += "ssh-server-openssh"
 # password and SSH is off until it is enabled in the device settings.
 ZION_DEVELOPER_IMAGE ?= "0"
 
+# "1" opens TCP 50052 in the default firewall, where Zion-Client serves the SDK
+# (no authentication). The IV&V image sets it.
+ZION_SDK_ACCESS ?= "0"
+
 # packagegroup-core-full-cmdline brings at, cron, an NFS server, iptables,
 # syslogd, compilers' helpers and a perl-based file manager. Production gets
 # only the command line tools that the scripts and the operator use; logs are
@@ -206,6 +210,16 @@ zion_developer_login () {
     fi
 }
 ROOTFS_POSTPROCESS_COMMAND:append = " zion_developer_login"
+
+# Settings of a fresh device: the firewall lets the SDK reach Zion-Client.
+zion_sdk_access () {
+    [ "${ZION_SDK_ACCESS}" = "1" ] || return 0
+    c=${IMAGE_ROOTFS}${datadir}/instrumentation/defaults/networkd/config.yaml
+    [ -e $c ] || return 0
+    sed -i -e 's/^  rules: \[\]$/  rules:/' -e '/^  rules:$/a\    - {action: allow, protocol: tcp, ports: "50052"}' $c
+    grep -q 'ports: "50052"' $c || bbfatal "networkd's default settings have no rule list any more"
+}
+ROOTFS_POSTPROCESS_COMMAND:append = " zion_sdk_access"
 
 # Service policy. A unit is kept off in two steps: image.bbclass runs "systemctl preset-all" after
 # rootfs postprocessing, and the first boot does it again, so a preset file says "disable" (first

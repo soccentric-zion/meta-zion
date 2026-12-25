@@ -77,6 +77,10 @@ server_address = "10.0.0.5"
 
 It wins over `/etc/zion/client.conf` and survives updates.
 
+`zion-image-ivv` also has TCP 50052 open in the default firewall rules, so the
+Python SDK reaches the client (`ZION_SDK_ACCESS`). No other image has. The
+default rules apply to a fresh device; settings already on `/pst` are kept.
+
 ## Disk layout, updates and persistent state
 
 See [swupdate/README.md](swupdate/README.md): the card layout, what survives an
