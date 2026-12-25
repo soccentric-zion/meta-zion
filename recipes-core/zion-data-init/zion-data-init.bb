@@ -16,7 +16,7 @@ SYSTEMD_SERVICE:${PN}     = "zion-data-init.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
 RDEPENDS:${PN} = " \
-    bash gawk util-linux-blkid util-linux-mountpoint util-linux-partx util-linux-sfdisk \
+    bash gawk util-linux-blkid util-linux-flock util-linux-mountpoint util-linux-partx util-linux-sfdisk \
     e2fsprogs-dumpe2fs e2fsprogs-resize2fs \
 "
 

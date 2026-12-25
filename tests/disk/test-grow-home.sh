@@ -40,6 +40,27 @@ reboot_card; full
 ok "second run changes nothing, and the size survives a reboot"
 stop
 
+# udev must not look at the disk while it changes: it takes a shared lock on the
+# whole disk before it reads, and waits if it does not get it.
+start
+mkdir -p /work/fake
+for tool in sfdisk partx resize2fs; do
+    cat > "/work/fake/${tool}" <<-EOF
+	#!/bin/bash
+	case "\$*" in *--dump*|*-g*) ;; *) flock -n -s ${LOOP} true && echo "${tool} unlocked" >> /work/lock || echo "${tool} locked" >> /work/lock ;; esac
+	exec $(command -v "${tool}") "\$@"
+	EOF
+    chmod +x "/work/fake/${tool}"
+done
+rm -f /work/lock
+PATH=/work/fake:${PATH} bash "${SCRIPT}" 2> "${WORK}/log" || { cat "${WORK}/log"; fail "with a lock"; }
+rm -rf /work/fake
+[[ "$(sort -u /work/lock | tr '\n' ' ')" == "partx locked resize2fs locked sfdisk locked " ]] || fail "disk not locked: $(cat /work/lock)"
+flock -n "${LOOP}" true || fail "the lock is still held"
+full
+ok "the disk is locked while the partition and the filesystem change"
+stop
+
 # A power cut after each external command: replace the next one by a "cut".
 for victim in sfdisk partx resize2fs; do
     start

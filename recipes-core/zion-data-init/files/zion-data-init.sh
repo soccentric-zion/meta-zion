@@ -42,7 +42,7 @@ ensure_homes() {
 table_end() { partx -g -s -o END --nr "$2" "$1" 2>/dev/null | tr -d ' '; }
 
 grow_home() {
-    local part_sys part_sys_disk disk part num disk_sectors end free problems fs_blocks fs_bsize part_sectors
+    local lock part_sys part_sys_disk disk part num disk_sectors end free problems fs_blocks fs_bsize part_sectors
     part_sys=$(readlink -f "/sys/dev/block/$(mountpoint -d /home)")
     if [[ ! -r "${part_sys}/partition" ]]; then
         log "/home is not a partition of its own, not resizing"
@@ -57,6 +57,12 @@ grow_home() {
         log "${disk} has the old 4-partition layout, not resizing; reflash the card"
         return 1
     fi
+
+    # Lock the disk until this script ends. udev does not look at a locked disk
+    # (https://systemd.io/BLOCK_DEVICE_LOCKING). Without the lock it can read the
+    # superblock while the kernel changes it, see a wrong checksum and therefore
+    # no label, and systemd then unmounts /home because its device is gone.
+    exec {lock}< "${disk}" && flock -w 60 "${lock}" || { log "cannot lock ${disk}"; return 1; }
 
     # 1. Partition table. The last 33 sectors hold the backup GPT; less than
     #    1 MiB of free space is only alignment.
