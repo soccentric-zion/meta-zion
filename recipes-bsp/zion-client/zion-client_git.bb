@@ -25,6 +25,7 @@ DEPENDS = "protobuf protobuf-native grpc grpc-native abseil-cpp spdlog tomlplusp
 
 OECMAKE_SOURCEPATH = "${S}"
 EXTRA_OECMAKE = " \
+    -DBUILD_TESTS=OFF \
     -DGRPC_CPP_PLUGIN=${STAGING_BINDIR_NATIVE}/grpc_cpp_plugin \
     -DPROTOC_EXECUTABLE=${STAGING_BINDIR_NATIVE}/protoc \
 "
