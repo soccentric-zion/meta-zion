@@ -8,3 +8,14 @@ ZION_VALIDATION_PACKAGES = "zion-client zion-hal-tests"
 ZION_DEVELOPER_IMAGE = "1"
 # The Python SDK talks to Zion-Client directly.
 ZION_SDK_ACCESS = "1"
+
+# No iptables and no NFS server: the firewall is nftables and nothing mounts or
+# serves NFS. They come with the "extended" and "sys-services" groups of the full
+# command line, so this image takes the other groups and what else those two held
+# (logrotate, iproute2, iputils, openssl and kmod are in every image).
+IMAGE_INSTALL:remove = "packagegroup-core-full-cmdline"
+IMAGE_INSTALL:append = " \
+    packagegroup-core-full-cmdline-utils packagegroup-core-full-cmdline-dev-utils \
+    packagegroup-core-full-cmdline-multiuser packagegroup-core-full-cmdline-initscripts \
+    at cronie \
+"
