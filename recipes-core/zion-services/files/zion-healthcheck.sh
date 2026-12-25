@@ -38,11 +38,27 @@ mapfile -t UNITS < <(cat "${UNITS_DIR}"/*.units 2>/dev/null | sed 's/#.*//; s/[[
 
 declare -A RESTARTS=() LOOPING=()
 
-inactive_units() {  # prints the required units that are not active
-    local unit state
+declare -A STATE=() STARTS=()
+
+# One systemctl for all units, not one each: this runs for as long as the device
+# does. The answers come in the order of the units, with an empty line between.
+read_units() {
+    local line i=0
+    STATE=() STARTS=()
+    [[ ${#UNITS[@]} -gt 0 ]] || return 0
+    while IFS= read -r line; do
+        case "${line}" in
+            "") i=$((i + 1)) ;;
+            ActiveState=*) STATE[${UNITS[i]}]=${line#*=} ;;
+            NRestarts=*) STARTS[${UNITS[i]}]=${line#*=} ;;
+        esac
+    done < <(timeout 10 systemctl show -p ActiveState -p NRestarts -- "${UNITS[@]}" 2>/dev/null)
+}
+
+inactive_units() {  # prints the required units that were not active in read_units
+    local unit
     for unit in "${UNITS[@]}"; do
-        state=$(timeout 5 systemctl show -p ActiveState --value "${unit}" 2>/dev/null)
-        [[ "${state}" == active ]] || echo "${unit} is ${state:-unknown}"
+        [[ "${STATE[${unit}]:-}" == active ]] || echo "${unit} is ${STATE[${unit}]:-unknown}"
     done
 }
 
@@ -51,7 +67,7 @@ inactive_units() {  # prints the required units that are not active
 count_restarts() {
     local unit n
     for unit in "${UNITS[@]}"; do
-        n=$(timeout 5 systemctl show -p NRestarts --value "${unit}" 2>/dev/null)
+        n=${STARTS[${unit}]:-0}
         [[ "${n}" =~ ^[0-9]+$ ]] || n=0
         if [[ -n "${RESTARTS[${unit}]:-}" && "${n}" -gt "${RESTARTS[${unit}]}" ]]; then
             LOOPING[${unit}]=$(( ${LOOPING[${unit}]:-0} + 1 ))
@@ -80,6 +96,7 @@ check() {  # prints the problems, one per line
     problems=$(inactive_units)
     if [[ -n "${problems}" ]]; then
         sleep "${RECHECK}"
+        read_units
         inactive_units
     fi
     for unit in "${UNITS[@]}"; do
@@ -103,6 +120,7 @@ settled=false
 # The first check can take a while on a busy boot; never leave the file missing.
 publish "STARTING: first check is running"
 while true; do
+    read_units
     count_restarts
     problems=$(check | paste -sd ';' | sed 's/;/; /g')
     if [[ -z "${problems}" ]]; then

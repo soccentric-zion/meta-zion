@@ -121,6 +121,19 @@ mount /work/pst /pst
 want '^PASS' 10
 ok "/pst read-only or missing"
 
+mkdir -p /run/count
+printf '#!/bin/sh\n[ "$1" != show ] || : > "$(mktemp /run/count/XXXXXX)"\nexec /usr/bin/systemctl "$@"\n' > /usr/local/sbin/systemctl
+chmod +x /usr/local/sbin/systemctl
+printf '[Service]\nEnvironment=PATH=/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\n' > $D/zion-healthcheck.service.d/path.conf
+/usr/bin/systemctl daemon-reload
+/usr/bin/systemctl restart zion-healthcheck
+want '^PASS' 10
+rm -f /run/count/*
+sleep 9
+n=$(ls /run/count | wc -l)
+[[ "$n" -ge 2 && "$n" -le 6 ]] || fail "systemctl was started $n times in 9 s with a round every 2 s"
+ok "one systemctl for each round"
+
 echo missing.service >> /usr/lib/zion/health.d/image.units
 systemctl stop zion-healthcheck
 grep -q '^UNKNOWN' /run/zion/health || fail "old verdict left behind"
