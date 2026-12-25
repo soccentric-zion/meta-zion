@@ -18,8 +18,11 @@ client plus developer access.
 
 ### IV&V configuration
 
-- `ZION_VALIDATION_PACKAGES = "zion-client"` — Zion-Client is installed and
-  `zion-client.service` is added to the health-check unit list.
+- `ZION_VALIDATION_PACKAGES = "zion-client zion-hal-tests"` — Zion-Client is
+  installed and `zion-client.service` is added to the health-check unit list;
+  `zion-hal-tests` holds the HAL `test_*` programs and `hal_server`.
+- `ZION_SDK_ACCESS = "1"` — the default firewall rules open TCP 50052 for the
+  Python SDK.
 - `ZION_DEVELOPER_IMAGE = "1"` — login `zion` / `zion`, `sudo` with the
   password, password SSH (`zion-developer-ssh.socket`), `tools-debug` and
   `ptest-pkgs`, plus `gdbserver`, `perf`, `trace-cmd`, `valgrind`, `strace`,

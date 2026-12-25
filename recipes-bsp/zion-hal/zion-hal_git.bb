@@ -52,6 +52,12 @@ do_install() {
 
 }
 
+# The test programs and the standalone hal_server are for validation only: the
+# IV&V image installs them, production does not.
+PACKAGES =+ "${PN}-tests"
+FILES:${PN}-tests = "${bindir}/test_* ${bindir}/hal_server"
+RDEPENDS:${PN}-tests = "${PN}"
+
 FILES:${PN}      += "${libdir}/*.so"
 FILES:${PN}-dev  = "${includedir} ${libdir}/cmake ${libdir}/pkgconfig ${datadir}/cmake ${datadir}/${BPN}"
 INSANE_SKIP:${PN} += "dev-so"

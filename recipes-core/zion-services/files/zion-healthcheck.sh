@@ -18,7 +18,7 @@ set -uo pipefail
 
 VERDICT=${ZION_HEALTH_FILE:-/run/zion/health}
 UNITS_DIR=${ZION_HEALTH_UNITS:-/usr/lib/zion/health.d}
-HAL=${ZION_HAL:-/usr/bin/hal_server}
+HAL=${ZION_HAL:-/usr/lib/libacu_full_test_shared.so.1}
 PST=${ZION_PST:-/pst}
 INTERVAL=${ZION_HEALTH_INTERVAL:-15}
 GRACE=${ZION_HEALTH_GRACE:-120}     # seconds from the start of the check

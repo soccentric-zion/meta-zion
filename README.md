@@ -45,7 +45,7 @@ tests/                       make test (updates need Docker), make test-disk (Do
 | Image | Contents | Default build |
 |---|---|:---:|
 | `zion-image-production` | platform base, HAL, APU and RPU link, WebConfig, Instrumentation | yes |
-| `zion-image-ivv` | production plus Zion-Client | yes |
+| `zion-image-ivv` | production plus Zion-Client and the HAL test programs | yes |
 
 `zion-image` is the shared base (also used by the domain variants).
 
