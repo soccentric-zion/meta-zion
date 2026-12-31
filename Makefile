@@ -30,3 +30,13 @@ help:
 	@echo "  make test-disk  Test the disk and update scripts (Docker, privileged)"
 	@echo "  make clean   Print a no-op clean message"
 	@echo "  make help    Show this help"
+
+# Standard fleet targets: every repository exposes setup/build/test/lint.
+
+.PHONY: setup
+setup:
+	@echo "meta-zion: not applicable: this repository has no setup step."
+
+.PHONY: lint
+lint:
+	@echo "meta-zion: not applicable: this repository has no lint step."
